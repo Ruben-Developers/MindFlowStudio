@@ -1,0 +1,27 @@
+MINDFLOW STUDIO - APP INSTALABLE (WINDOWS, TABLET Y ANDROID)
+==============================================================
+
+Este paquete contiene MindFlow Studio preparado como una Progressive Web App (PWA)
+con funcionamiento 100% offline, base de datos local IndexedDB y sincronización
+híbrida opcional con Supabase.
+
+CÓMO INSTALAR EN TODOS TUS DISPOSITIVOS:
+
+1. OPCIÓN RÁPIDA EN WINDOWS (Como aplicación de escritorio):
+   - Extrae esta carpeta ZIP en tu ordenador.
+   - Si abres 'index.html' directamente con doble clic funciona al instante de forma local.
+   - Para que Chrome/Edge muestre el botón nativo "Instalar App" y aparezca en tu Menú Inicio:
+     Abre una terminal en esta carpeta y ejecuta:
+       python -m http.server 8080
+     Luego abre http://localhost:8080 en Chrome o Edge y pulsa el icono de instalar en la barra
+     de direcciones (o el botón azul "Instalar App" arriba a la derecha).
+
+2. OPCIÓN MULTI-DISPOSITIVO GRATUITA (Windows + Tablet + Teléfono Android):
+   - Sube los 4 archivos de esta carpeta (index.html, manifest.webmanifest, sw.js, icon.svg)
+     a un hosting estático gratuito con HTTPS como GitHub Pages, Netlify Drop (app.netlify.com/drop)
+     o Cloudflare Pages (tarda 30 segundos arrastrando la carpeta).
+   - Abre el enlace HTTPS generado en:
+     * Windows (Chrome / Edge): Pulsa "Instalar App" -> Se crea un acceso directo en el Escritorio
+       y Menú Inicio como programa nativo sin barra de navegador.
+     * Tablet / Móvil Android (Chrome): Menú (⋮) -> "Instalar aplicación" o "Añadir a pantalla
+       de inicio" -> Se instala como una App Android nativa con icono propio y modo pantalla completa.

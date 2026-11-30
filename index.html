@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>MindFlow Studio — Mapas Mentales Profesionales</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+    * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1120; color: #f8fafc; touch-action: none; }
+    .canvas-grid {
+      background-color: #0b1120;
+      background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1.25px, transparent 1.25px);
+      background-size: 24px 24px;
+    }
+    .node-card {
+      transition: box-shadow 0.15s ease, border-color 0.15s ease, transform 0.08s ease;
+      user-select: none;
+    }
+    .node-card:hover { box-shadow: 0 12px 28px -6px rgba(0, 0, 0, 0.55); }
+    .node-selected {
+      box-shadow: 0 0 0 2px #38bdf8, 0 16px 32px -8px rgba(56, 189, 248, 0.35) !important;
+    }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+  </style>
+</head>
+<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+  <!-- Top Header Bar -->
+  <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 flex items-center justify-between z-30 shrink-0 backdrop-blur">
+    <div class="flex items-center gap-2.5">
+      <button id="toggleSidebarBtn" title="Biblioteca de Mapas" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+      </button>
+      <div class="flex items-center gap-2">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm md:text-base text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[160px] md:max-w-[260px]" />
+            <span id="saveStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado local
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Action Controls -->
+    <div class="flex items-center gap-1.5 md:gap-2">
+      <!-- PWA Install Button (Shown automatically when installable) -->
+      <button id="installAppBtn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-sky-500/25 transition">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
+        <span>Instalar App</span>
+      </button>
+
+      <button id="autoLayoutBtn" title="Organizar árbol automáticamente" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM9 18h6v3H9v-3zM7 12v3h10v-3"/></svg>
+        <span class="hidden md:inline">Organizar</span>
+      </button>
+
+      <button id="cloudSyncBtn" title="Sincronizar con Supabase Cloud" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        <svg id="cloudIcon" class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+        <span class="hidden sm:inline">Nube</span>
+      </button>
+
+      <button id="exportZipBtn" title="Exportar paquete .mindflow (ZIP con archivos)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        <span class="hidden lg:inline">Exportar</span>
+      </button>
+
+      <label title="Importar archivo .mindflow o .json" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+        <span class="hidden lg:inline">Importar</span>
+        <input id="importFileInput" type="file" accept=".mindflow,.zip,.json" class="hidden" />
+      </label>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex-1 flex relative overflow-hidden">
+
+    <!-- Left Sidebar: Multi-Map Library (IndexedDB) -->
+    <aside id="mapsSidebar" class="w-72 bg-slate-900/95 border-r border-slate-800 flex flex-col z-20 shrink-0 transition-all duration-200">
+      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mis Mapas (IndexedDB)</span>
+        <button id="newMapBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center gap-1 transition">
+          <span>+ Nuevo</span>
+        </button>
+      </div>
+      <div class="p-2.5 border-b border-slate-800">
+        <input id="searchMapsInput" type="text" placeholder="Buscar mapa..." class="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
+      </div>
+      <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+      <div class="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
+        <span>Almacenamiento local:</span>
+        <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
+      </div>
+    </aside>
+
+    <!-- Infinite Canvas -->
+    <main id="canvasViewport" class="flex-1 relative overflow-hidden canvas-grid cursor-grab active:cursor-grabbing">
+      <div id="canvasWorld" class="absolute top-0 left-0 origin-top-left" style="transform: translate(0px, 0px) scale(1);">
+        <svg id="connectionsLayer" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1"></svg>
+        <div id="nodesLayer" class="relative"></div>
+      </div>
+
+      <!-- Bottom Floating Zoom & Quick Controls -->
+      <div class="absolute bottom-4 left-4 flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur z-10">
+        <button id="zoomOutBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">−</button>
+        <span id="zoomLevelLabel" class="text-xs font-mono text-slate-300 w-12 text-center">100%</span>
+        <button id="zoomInBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">+</button>
+        <div class="w-px h-4 bg-slate-700 mx-1"></div>
+        <button id="centerViewBtn" class="px-2 py-1 hover:bg-slate-800 rounded-lg text-xs text-slate-300">Centrar</button>
+        <button id="addChildQuickBtn" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white ml-1">+ Nodo</button>
+      </div>
+    </main>
+
+    <!-- Right Inspector Panel -->
+    <aside id="inspectorPanel" class="w-80 md:w-96 bg-slate-900/95 border-l border-slate-800 flex flex-col z-20 shrink-0 hidden">
+      <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span id="inspectorBadge" class="text-lg">💡</span>
+          <h2 class="text-sm font-semibold text-white">Inspector de Nodo</h2>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="deleteNodeBtn" title="Eliminar nodo" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+          </button>
+          <button id="closeInspectorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <!-- Inspector Tabs -->
+      <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-medium bg-slate-950/40">
+        <button data-tab="general" class="inspector-tab py-2.5 text-sky-400 border-b-2 border-sky-400">General</button>
+        <button data-tab="media" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Docs & Media</button>
+        <button data-tab="tasks" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Tareas</button>
+      </div>
+
+      <!-- Tab Content -->
+      <div class="flex-1 overflow-y-auto p-4 space-y-4">
+        <!-- GENERAL TAB -->
+        <div id="tab-general" class="space-y-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Título del nodo</label>
+            <input id="nodeTitleInput" type="text" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Icono / Emoji</label>
+              <div class="flex gap-1 flex-wrap" id="emojiPicker">
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">💡</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🚀</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📄</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🎯</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">⚡</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📌</button>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-slate-400 mb-1">Color de acento</label>
+              <div class="flex gap-1.5 flex-wrap" id="colorPicker">
+                <button type="button" data-color="#38bdf8" class="color-opt w-6 h-6 rounded-full bg-sky-400 border-2 border-white"></button>
+                <button type="button" data-color="#818cf8" class="color-opt w-6 h-6 rounded-full bg-indigo-400"></button>
+                <button type="button" data-color="#34d399" class="color-opt w-6 h-6 rounded-full bg-emerald-400"></button>
+                <button type="button" data-color="#fbbf24" class="color-opt w-6 h-6 rounded-full bg-amber-400"></button>
+                <button type="button" data-color="#f472b6" class="color-opt w-6 h-6 rounded-full bg-pink-400"></button>
+                <button type="button" data-color="#fb7185" class="color-opt w-6 h-6 rounded-full bg-rose-400"></button>
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Notas y Documento Enriquecido</label>
+            <textarea id="nodeNotesInput" rows="6" placeholder="Escribe ideas detalladas, especificaciones o documentación..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-xs leading-relaxed text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">Enlaces Web</label>
+            <div class="flex gap-1.5 mb-2">
+              <input id="newLinkInput" type="url" placeholder="https://..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+              <button id="addLinkBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">Añadir</button>
+            </div>
+            <div id="nodeLinksList" class="space-y-1.5"></div>
+          </div>
+        </div>
+
+        <!-- MEDIA & DOCS TAB -->
+        <div id="tab-media" class="space-y-4 hidden">
+          <div class="p-3.5 border border-dashed border-slate-700 rounded-xl bg-slate-800/40 text-center space-y-2">
+            <p class="text-xs text-slate-300 font-medium">Adjuntar Imágenes o Documentos</p>
+            <p class="text-[11px] text-slate-400">Se almacenan como binarios reales (Blob) en IndexedDB sin límite de 5MB.</p>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium cursor-pointer transition">
+              <span>Seleccionar Archivos</span>
+              <input id="assetUploadInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.csv" class="hidden" />
+            </label>
+          </div>
+
+          <div>
+            <label class="block text-xs font-medium text-slate-400 mb-1">O pegar URL de imagen externa</label>
+            <div class="flex gap-1.5">
+              <input id="imageUrlInput" type="url" placeholder="https://ejemplo.com/imagen.png" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <button id="addImageUrlBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs text-white">Usar</button>
+            </div>
+          </div>
+
+          <div id="nodeAssetsList" class="space-y-2.5"></div>
+        </div>
+
+        <!-- TASKS TAB -->
+        <div id="tab-tasks" class="space-y-3">
+          <div class="flex gap-1.5">
+            <input id="newTaskInput" type="text" placeholder="Nueva tarea en este nodo..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button id="addTaskBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">+</button>
+          </div>
+          <div id="nodeTasksList" class="space-y-1.5"></div>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Supabase Cloud Sync Modal -->
+  <div id="cloudModal" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-indigo-400 text-lg">☁️</span>
+          <h3 class="font-semibold text-base text-white">Sincronización Híbrida (Supabase Cloud)</h3>
+        </div>
+        <button id="closeCloudModalBtn" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <p class="text-xs text-slate-300 leading-relaxed">
+        Conecta tu proyecto gratuito de <strong>Supabase</strong> para sincronizar tus mapas y archivos binarios entre tu PC Windows, tablet y móvil Android.
+      </p>
+
+      <div class="space-y-3">
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Supabase Project URL</label>
+          <input id="sbUrlInput" type="url" placeholder="https://xyzcompany.supabase.co" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+        <div>
+          <label class="block text-xs text-slate-400 mb-1">Supabase Anon Public Key</label>
+          <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+        </div>
+      </div>
+
+      <details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
+        <summary class="cursor-pointer font-medium text-sky-400">Ver Script SQL para crear tabla y bucket (1 clic)</summary>
+        <pre class="mt-2 p-2 bg-slate-900 rounded text-[10px] text-slate-300 overflow-x-auto select-all">create table if not exists mindflow_maps (
+  id text primary key,
+  title text not null,
+  data jsonb not null,
+  updated_at timestamptz default now()
+);
+insert into storage.buckets (id, name, public)
+values ('mindflow-assets', 'mindflow-assets', true)
+on conflict do nothing;</pre>
+      </details>
+
+      <div id="cloudStatusMsg" class="text-xs text-emerald-400 hidden"></div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="saveCloudCfgBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white">Guardar Credenciales</button>
+        <button id="pullCloudBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">⬇ Descargar de Nube</button>
+        <button id="pushCloudBtn" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">⬆ Subir a Nube</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Document Preview Modal -->
+  <div id="previewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full h-[82vh] flex flex-col overflow-hidden">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <span id="previewTitle" class="text-sm font-semibold text-white truncate">Vista Previa</span>
+        <div class="flex items-center gap-2">
+          <a id="previewDownloadBtn" download class="px-3 py-1 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs text-white font-medium">Descargar</a>
+          <button id="closePreviewBtn" class="p-1.5 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+      <div id="previewBody" class="flex-1 bg-slate-950 flex items-center justify-center overflow-auto p-4"></div>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. PWA SERVICE WORKER & INSTALL PROMPT
+    // ==========================================
+    let deferredPrompt = null;
+    const installAppBtn = document.getElementById('installAppBtn');
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      installAppBtn.classList.remove('hidden');
+      installAppBtn.classList.add('inline-flex');
+    });
+
+    installAppBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        installAppBtn.classList.add('hidden');
+      }
+      deferredPrompt = null;
+    });
+
+    // ==========================================
+    // 2. INDEXEDDB HYBRID STORAGE ENGINE
+    // ==========================================
+    const DB_NAME = 'MindFlowStudioDB';
+    const DB_VERSION = 1;
+    let db = null;
+    const objectUrlCache = new Map();
+
+    function initDB() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open(DB_NAME, DB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const database = e.target.result;
+          if (!database.objectStoreNames.contains('maps')) {
+            database.createObjectStore('maps', { keyPath: 'id' });
+          }
+          if (!database.objectStoreNames.contains('assets')) {
+            database.createObjectStore('assets', { keyPath: 'id' });
+          }
+        };
+        req.onsuccess = (e) => { db = e.target.result; resolve(db); };
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbPut(storeName, value) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(value);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGet(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(key);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbGetAll(storeName) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    function dbDelete(storeName, key) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).delete(key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = (e) => reject(e.target.error);
+      });
+    }
+
+    async function getAssetObjectURL(assetId) {
+      if (objectUrlCache.has(assetId)) return objectUrlCache.get(assetId);
+      const record = await dbGet('assets', assetId);
+      if (!record || !record.blob) return null;
+      const url = URL.createObjectURL(record.blob);
+      objectUrlCache.set(assetId, url);
+      return url;
+    }
+
+    async function updateStorageStats() {
+      const assets = await dbGetAll('assets');
+      const maps = await dbGetAll('maps');
+      let totalBytes = new Blob([JSON.stringify(maps)]).size;
+      assets.forEach(a => { if (a.blob) totalBytes += a.blob.size; });
+      const mb = (totalBytes / (1024 * 1024)).toFixed(2);
+      document.getElementById('storageUsageLabel').textContent = `${mb} MB (${maps.length} mapas)`;
+    }
+
+    // ==========================================
+    // 3. APPLICATION STATE & DEFAULT TEMPLATE
+    // ==========================================
+    let allMaps = [];
+    let currentMap = null;
+    let selectedNodeId = null;
+    let pan = { x: 180, y: 140 };
+    let zoom = 1;
+    let isPanning = false;
+    let panStart = { x: 0, y: 0 };
+    let draggingNode = null;
+    let dragOffset = { x: 0, y: 0 };
+    let saveTimer = null;
+
+    function createDefaultMap(title = 'Mapa Mental Principal') {
+      const rootId = 'node_' + Date.now();
+      const c1 = rootId + '_1';
+      const c2 = rootId + '_2';
+      const c3 = rootId + '_3';
+      return {
+        id: 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        updatedAt: Date.now(),
+        nodes: {
+          [rootId]: {
+            id: rootId, parentId: null, title: title, icon: '🚀', color: '#38bdf8',
+            x: 120, y: 240, notes: 'Nodo raíz del mapa. Usa Tab para crear hijos o abre el inspector lateral para adjuntar PDFs, imágenes y tareas.',
+            links: [], assets: [], tasks: [{ id: 't1', text: 'Explorar adjuntos y sincronización', done: true }], collapsed: false
+          },
+          [c1]: {
+            id: c1, parentId: rootId, title: 'Documentación & PDFs', icon: '📄', color: '#818cf8',
+            x: 440, y: 110, notes: 'Adjunta contratos, manuales o imágenes directamente en IndexedDB.',
+            links: [], assets: [], tasks: [], collapsed: false
+          },
+          [c2]: {
+            id: c2, parentId: rootId, title: 'Planificación & Tareas', icon: '🎯', color: '#34d399',
+            x: 440, y: 240, notes: 'Organiza hitos clave con listas de verificación.',
+            links: [], assets: [], tasks: [{ id: 't2', text: 'Definir entregables clave', done: false }], collapsed: false
+          },
+          [c3]: {
+            id: c3, parentId: rootId, title: 'Sincronización Multi-Equipo', icon: '⚡', color: '#fbbf24',
+            x: 440, y: 370, notes: 'Instala esta app en Windows, tablet y Android y conecta Supabase si deseas sincronizar en la nube.',
+            links: [], assets: [], tasks: [], collapsed: false
+          }
+        }
+      };
+    }
+
+    function scheduleSave() {
+      const badge = document.getElementById('saveStatusBadge');
+      if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Guardando...';
+      clearTimeout(saveTimer);
+      saveTimer = setTimeout(async () => {
+        if (!currentMap) return;
+        currentMap.updatedAt = Date.now();
+        await dbPut('maps', currentMap);
+        const idx = allMaps.findIndex(m => m.id === currentMap.id);
+        if (idx >= 0) allMaps[idx] = currentMap;
+        renderMapsSidebar();
+        updateStorageStats();
+        if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado local';
+      }, 250);
+    }
+
+    // ==========================================
+    // 4. RENDERING ENGINE (NODES & BEZIER EDGES)
+    // ==========================================
+    const canvasViewport = document.getElementById('canvasViewport');
+    const canvasWorld = document.getElementById('canvasWorld');
+    const nodesLayer = document.getElementById('nodesLayer');
+    const connectionsLayer = document.getElementById('connectionsLayer');
+
+    function updateTransform() {
+      canvasWorld.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`;
+      document.getElementById('zoomLevelLabel').textContent = `${Math.round(zoom * 100)}%`;
+    }
+
+    function isNodeHidden(nodeId) {
+      let curr = currentMap.nodes[nodeId];
+      while (curr && curr.parentId) {
+        const parent = currentMap.nodes[curr.parentId];
+        if (!parent) break;
+        if (parent.collapsed) return true;
+        curr = parent;
+      }
+      return false;
+    }
+
+    function getChildren(nodeId) {
+      return Object.values(currentMap.nodes).filter(n => n.parentId === nodeId);
+    }
+
+    async function renderCanvas() {
+      if (!currentMap) return;
+      nodesLayer.innerHTML = '';
+      connectionsLayer.innerHTML = '';
+
+      const nodes = Object.values(currentMap.nodes);
+
+      // Render connections
+      nodes.forEach(node => {
+        if (!node.parentId || isNodeHidden(node.id)) return;
+        const parent = currentMap.nodes[node.parentId];
+        if (!parent) return;
+
+        const x1 = parent.x + 220;
+        const y1 = parent.y + 34;
+        const x2 = node.x;
+        const y2 = node.y + 34;
+        const dx = Math.max(50, Math.abs(x2 - x1) * 0.5);
+
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`);
+        path.setAttribute('fill', 'none');
+        path.setAttribute('stroke', node.color || '#38bdf8');
+        path.setAttribute('stroke-width', '2.5');
+        path.setAttribute('stroke-opacity', '0.65');
+        connectionsLayer.appendChild(path);
+      });
+
+      // Render nodes
+      for (const node of nodes) {
+        if (isNodeHidden(node.id)) continue;
+        const children = getChildren(node.id);
+        const card = document.createElement('div');
+        card.dataset.id = node.id;
+        card.className = `node-card absolute w-[220px] rounded-xl bg-slate-900/95 border border-slate-700/90 p-3 cursor-pointer ${selectedNodeId === node.id ? 'node-selected' : ''}`;
+        card.style.left = `${node.x}px`;
+        card.style.top = `${node.y}px`;
+        card.style.borderLeftWidth = '4px';
+        card.style.borderLeftColor = node.color || '#38bdf8';
+
+        // Check for image preview
+        let imagePreviewHTML = '';
+        if (node.externalImageUrl) {
+          imagePreviewHTML = `<img src="${node.externalImageUrl}" class="w-full h-24 object-cover rounded-lg mt-2 border border-slate-800" />`;
+        } else if (node.assets && node.assets.length > 0) {
+          const imgAsset = node.assets.find(a => a.type && a.type.startsWith('image/'));
+          if (imgAsset) {
+            const url = await getAssetObjectURL(imgAsset.id);
+            if (url) {
+              imagePreviewHTML = `<img src="${url}" class="w-full h-24 object-cover rounded-lg mt-2 border border-slate-800" />`;
+            }
+          }
+        }
+
+        const totalTasks = (node.tasks || []).length;
+        const doneTasks = (node.tasks || []).filter(t => t.done).length;
+        const docsCount = (node.assets || []).length + (node.links || []).length;
+
+        card.innerHTML = `
+          <div class="flex items-start justify-between gap-1.5">
+            <div class="flex items-center gap-1.5 min-w-0">
+              <span class="text-base shrink-0">${node.icon || '💡'}</span>
+              <span class="text-xs font-semibold text-white truncate">${escapeHtml(node.title)}</span>
+            </div>
+            <button data-action="add-child" title="Añadir nodo hijo (Tab)" class="w-5 h-5 rounded-md bg-slate-800 hover:bg-sky-600 text-slate-300 hover:text-white flex items-center justify-center text-xs shrink-0 transition">+</button>
+          </div>
+          ${node.notes ? `<p class="text-[11px] text-slate-400 line-clamp-2 mt-1.5 leading-snug">${escapeHtml(node.notes)}</p>` : ''}
+          ${imagePreviewHTML}
+          <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800/80 text-[10px] text-slate-400">
+            <div class="flex items-center gap-2">
+              ${docsCount > 0 ? `<span class="text-sky-400">📎 ${docsCount}</span>` : ''}
+              ${totalTasks > 0 ? `<span class="text-emerald-400">☑ ${doneTasks}/${totalTasks}</span>` : ''}
+            </div>
+            ${children.length > 0 ? `
+              <button data-action="toggle-collapse" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">
+                ${node.collapsed ? `+${children.length}` : '−'}
+              </button>
+            ` : ''}
+          </div>
+        `;
+
+        // Pointer drag & select
+        card.addEventListener('pointerdown', (e) => {
+          if (e.target.closest('button')) return;
+          e.stopPropagation();
+          selectNode(node.id);
+          draggingNode = node;
+          dragOffset = {
+            x: (e.clientX - pan.x) / zoom - node.x,
+            y: (e.clientY - pan.y) / zoom - node.y
+          };
+        });
+
+        card.querySelector('[data-action="add-child"]').addEventListener('click', (e) => {
+          e.stopPropagation();
+          addChildNode(node.id);
+        });
+
+        const collapseBtn = card.querySelector('[data-action="toggle-collapse"]');
+        if (collapseBtn) {
+          collapseBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            node.collapsed = !node.collapsed;
+            scheduleSave();
+            renderCanvas();
+          });
+        }
+
+        nodesLayer.appendChild(card);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    // ==========================================
+    // 5. NODE OPERATIONS & AUTO-LAYOUT
+    // ==========================================
+    function addChildNode(parentId) {
+      const parent = currentMap.nodes[parentId];
+      if (!parent) return;
+      parent.collapsed = false;
+      const siblings = getChildren(parentId);
+      const id = 'node_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      currentMap.nodes[id] = {
+        id,
+        parentId,
+        title: 'Nueva Idea',
+        icon: '💡',
+        color: parent.color || '#38bdf8',
+        x: parent.x + 290,
+        y: parent.y + (siblings.length * 105),
+        notes: '',
+        links: [],
+        assets: [],
+        tasks: [],
+        collapsed: false
+      };
+      scheduleSave();
+      selectNode(id);
+      renderCanvas();
+      setTimeout(() => document.getElementById('nodeTitleInput').select(), 50);
+    }
+
+    function autoLayoutTree() {
+      const roots = Object.values(currentMap.nodes).filter(n => !n.parentId);
+      let currentY = 80;
+      function layoutSubtree(node, depth) {
+        const children = node.collapsed ? [] : getChildren(node.id);
+        node.x = 80 + depth * 300;
+        if (children.length === 0) {
+          node.y = currentY;
+          currentY += 125;
+        } else {
+          children.forEach(c => layoutSubtree(c, depth + 1));
+          const firstY = children[0].y;
+          const lastY = children[children.length - 1].y;
+          node.y = (firstY + lastY) / 2;
+        }
+      }
+      roots.forEach(r => layoutSubtree(r, 0));
+      scheduleSave();
+      renderCanvas();
+    }
+
+    // ==========================================
+    // 6. INSPECTOR PANEL & ATTACHMENTS
+    // ==========================================
+    const inspectorPanel = document.getElementById('inspectorPanel');
+
+    async function selectNode(nodeId) {
+      selectedNodeId = nodeId;
+      const node = currentMap.nodes[nodeId];
+      if (!node) {
+        inspectorPanel.classList.add('hidden');
+        return;
+      }
+      inspectorPanel.classList.remove('hidden');
+      document.getElementById('inspectorBadge').textContent = node.icon || '💡';
+      document.getElementById('nodeTitleInput').value = node.title || '';
+      document.getElementById('nodeNotesInput').value = node.notes || '';
+      document.getElementById('imageUrlInput').value = node.externalImageUrl || '';
+
+      renderNodeLinks(node);
+      await renderNodeAssets(node);
+      renderNodeTasks(node);
+      renderCanvas();
+    }
+
+    function renderNodeLinks(node) {
+      const container = document.getElementById('nodeLinksList');
+      container.innerHTML = '';
+      (node.links || []).forEach((url, idx) => {
+        const div = document.createElement('div');
+        div.className = 'flex items-center justify-between bg-slate-800/80 px-2.5 py-1.5 rounded-lg text-xs';
+        div.innerHTML = `
+          <a href="${escapeHtml(url)}" target="_blank" class="text-sky-400 hover:underline truncate max-w-[210px]">${escapeHtml(url)}</a>
+          <button class="text-slate-400 hover:text-rose-400 ml-2">✕</button>
+        `;
+        div.querySelector('button').onclick = () => {
+          node.links.splice(idx, 1);
+          scheduleSave();
+          renderNodeLinks(node);
+          renderCanvas();
+        };
+        container.appendChild(div);
+      });
+    }
+
+    async function renderNodeAssets(node) {
+      const container = document.getElementById('nodeAssetsList');
+      container.innerHTML = '';
+      for (let i = 0; i < (node.assets || []).length; i++) {
+        const asset = node.assets[i];
+        const url = await getAssetObjectURL(asset.id);
+        const isImg = asset.type && asset.type.startsWith('image/');
+        const sizeKB = Math.round((asset.size || 0) / 1024);
+
+        const card = document.createElement('div');
+        card.className = 'p-2.5 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${isImg && url ? `<img src="${url}" class="w-10 h-10 rounded object-cover shrink-0" />` : `<div class="w-10 h-10 rounded bg-slate-700 flex items-center justify-center text-base shrink-0">📄</div>`}
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-white truncate">${escapeHtml(asset.name)}</p>
+              <p class="text-[10px] text-slate-400">${sizeKB} KB</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-act="view" class="px-2 py-1 bg-slate-700 hover:bg-sky-600 rounded text-[11px] text-white">Ver</button>
+            <button data-act="del" class="p-1 text-slate-400 hover:text-rose-400 text-xs">✕</button>
+          </div>
+        `;
+
+        card.querySelector('[data-act="view"]').onclick = () => openAssetPreview(asset, url);
+        card.querySelector('[data-act="del"]').onclick = async () => {
+          await dbDelete('assets', asset.id);
+          node.assets.splice(i, 1);
+          scheduleSave();
+          renderNodeAssets(node);
+          renderCanvas();
+        };
+        container.appendChild(card);
+      }
+    }
+
+    function openAssetPreview(asset, url) {
+      if (!url) return;
+      const modal = document.getElementById('previewModal');
+      const body = document.getElementById('previewBody');
+      document.getElementById('previewTitle').textContent = asset.name;
+      const dl = document.getElementById('previewDownloadBtn');
+      dl.href = url;
+      dl.download = asset.name;
+
+      if (asset.type && asset.type.startsWith('image/')) {
+        body.innerHTML = `<img src="${url}" class="max-w-full max-h-full rounded-lg shadow-lg" />`;
+      } else if (asset.type === 'application/pdf') {
+        body.innerHTML = `<iframe src="${url}" class="w-full h-full rounded-lg border-0"></iframe>`;
+      } else {
+        body.innerHTML = `<div class="text-center space-y-3">
+          <p class="text-sm text-slate-300">Archivo adjunto: <strong>${escapeHtml(asset.name)}</strong></p>
+          <a href="${url}" download="${escapeHtml(asset.name)}" class="inline-block px-4 py-2 bg-sky-600 rounded-lg text-xs font-medium text-white">Descargar Documento</a>
+        </div>`;
+      }
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function renderNodeTasks(node) {
+      const container = document.getElementById('nodeTasksList');
+      container.innerHTML = '';
+      (node.tasks || []).forEach((task, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center justify-between bg-slate-800/80 px-2.5 py-2 rounded-lg text-xs';
+        row.innerHTML = `
+          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
+            <input type="checkbox" ${task.done ? 'checked' : ''} class="rounded accent-sky-500" />
+            <span class="${task.done ? 'line-through text-slate-500' : 'text-slate-200'} truncate">${escapeHtml(task.text)}</span>
+          </label>
+          <button class="text-slate-400 hover:text-rose-400 ml-2">✕</button>
+        `;
+        row.querySelector('input').onchange = (e) => {
+          task.done = e.target.checked;
+          scheduleSave();
+          renderNodeTasks(node);
+          renderCanvas();
+        };
+        row.querySelector('button').onclick = () => {
+          node.tasks.splice(idx, 1);
+          scheduleSave();
+          renderNodeTasks(node);
+          renderCanvas();
+        };
+        container.appendChild(row);
+      });
+    }
+
+    // ==========================================
+    // 7. MULTI-MAP LIBRARY SIDEBAR
+    // ==========================================
+    function renderMapsSidebar() {
+      const query = document.getElementById('searchMapsInput').value.toLowerCase();
+      const container = document.getElementById('mapsListContainer');
+      container.innerHTML = '';
+
+      allMaps
+        .filter(m => m.title.toLowerCase().includes(query))
+        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+        .forEach(map => {
+          const isActive = currentMap && map.id === currentMap.id;
+          const item = document.createElement('div');
+          item.className = `p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${isActive ? 'bg-sky-500/15 border-sky-500/50 text-white' : 'bg-slate-800/50 border-slate-800 text-slate-300 hover:bg-slate-800'}`;
+          item.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-semibold truncate">${escapeHtml(map.title)}</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">${Object.keys(map.nodes || {}).length} nodos · ${new Date(map.updatedAt || Date.now()).toLocaleDateString()}</p>
+            </div>
+            ${allMaps.length > 1 ? `<button title="Eliminar mapa" class="p-1 text-slate-500 hover:text-rose-400 text-xs">✕</button>` : ''}
+          `;
+          item.onclick = (e) => {
+            if (e.target.closest('button')) return;
+            loadMap(map.id);
+          };
+          const delBtn = item.querySelector('button');
+          if (delBtn) {
+            delBtn.onclick = async (e) => {
+              e.stopPropagation();
+              await dbDelete('maps', map.id);
+              allMaps = allMaps.filter(m => m.id !== map.id);
+              if (currentMap.id === map.id) await loadMap(allMaps[0].id);
+              else renderMapsSidebar();
+              updateStorageStats();
+            };
+          }
+          container.appendChild(item);
+        });
+    }
+
+    async function loadMap(mapId) {
+      const found = allMaps.find(m => m.id === mapId) || await dbGet('maps', mapId);
+      if (!found) return;
+      currentMap = found;
+      document.getElementById('mapTitleInput').value = currentMap.title;
+      const firstId = Object.keys(currentMap.nodes)[0];
+      selectedNodeId = firstId || null;
+      renderMapsSidebar();
+      if (selectedNodeId) await selectNode(selectedNodeId);
+      else renderCanvas();
+    }
+
+    // ==========================================
+    // 8. .MINDFLOW PORTABLE ZIP EXPORT & IMPORT
+    // ==========================================
+    document.getElementById('exportZipBtn').addEventListener('click', async () => {
+      if (!currentMap || typeof JSZip === 'undefined') return;
+      const zip = new JSZip();
+      zip.file('map.json', JSON.stringify(currentMap, null, 2));
+      const assetsFolder = zip.folder('assets');
+
+      for (const node of Object.values(currentMap.nodes)) {
+        for (const asset of (node.assets || [])) {
+          const rec = await dbGet('assets', asset.id);
+          if (rec && rec.blob) {
+            assetsFolder.file(`${asset.id}_${asset.name}`, rec.blob);
+          }
+        }
+      }
+
+      const content = await zip.generateAsync({ type: 'blob' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(content);
+      const safeName = currentMap.title.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'mapa';
+      a.download = `${safeName}.mindflow`;
+      a.click();
+    });
+
+    document.getElementById('importFileInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      if (file.name.endsWith('.json')) {
+        const text = await file.text();
+        const parsed = JSON.parse(text);
+        if (parsed && parsed.nodes) {
+          parsed.id = 'map_' + Date.now();
+          await dbPut('maps', parsed);
+          allMaps.push(parsed);
+          await loadMap(parsed.id);
+        }
+      } else {
+        const zip = await JSZip.loadAsync(file);
+        const mapFile = zip.file('map.json');
+        if (!mapFile) return alert('Archivo .mindflow inválido');
+        const mapData = JSON.parse(await mapFile.async('text'));
+        mapData.id = 'map_' + Date.now();
+
+        for (const node of Object.values(mapData.nodes)) {
+          for (const asset of (node.assets || [])) {
+            const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
+            if (zipEntry) {
+              const blob = await zipEntry.async('blob');
+              await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
+            }
+          }
+        }
+        await dbPut('maps', mapData);
+        allMaps.push(mapData);
+        await loadMap(mapData.id);
+      }
+      updateStorageStats();
+      e.target.value = '';
+    });
+
+    // ==========================================
+    // 9. SUPABASE CLOUD SYNC (OPTIONAL HYBRID)
+    // ==========================================
+    const cloudModal = document.getElementById('cloudModal');
+    document.getElementById('cloudSyncBtn').onclick = () => {
+      document.getElementById('sbUrlInput').value = localStorage.getItem('mf_sb_url') || '';
+      document.getElementById('sbKeyInput').value = localStorage.getItem('mf_sb_key') || '';
+      cloudModal.classList.remove('hidden');
+      cloudModal.classList.add('flex');
+    };
+    document.getElementById('closeCloudModalBtn').onclick = () => cloudModal.classList.add('hidden');
+
+    function getSupabaseClient() {
+      const url = document.getElementById('sbUrlInput').value.trim();
+      const key = document.getElementById('sbKeyInput').value.trim();
+      if (!url || !key || !window.supabase) return null;
+      return window.supabase.createClient(url, key);
+    }
+
+    document.getElementById('saveCloudCfgBtn').onclick = () => {
+      localStorage.setItem('mf_sb_url', document.getElementById('sbUrlInput').value.trim());
+      localStorage.setItem('mf_sb_key', document.getElementById('sbKeyInput').value.trim());
+      const msg = document.getElementById('cloudStatusMsg');
+      msg.textContent = 'Credenciales guardadas localmente.';
+      msg.classList.remove('hidden');
+    };
+
+    document.getElementById('pushCloudBtn').onclick = async () => {
+      const sb = getSupabaseClient();
+      const msg = document.getElementById('cloudStatusMsg');
+      if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
+      msg.textContent = 'Subiendo mapa y adjuntos a Supabase...';
+      msg.classList.remove('hidden');
+
+      for (const node of Object.values(currentMap.nodes)) {
+        for (const asset of (node.assets || [])) {
+          const rec = await dbGet('assets', asset.id);
+          if (rec && rec.blob) {
+            await sb.storage.from('mindflow-assets').upload(`${currentMap.id}/${asset.id}_${asset.name}`, rec.blob, { upsert: true });
+          }
+        }
+      }
+
+      const { error } = await sb.from('mindflow_maps').upsert({
+        id: currentMap.id,
+        title: currentMap.title,
+        data: currentMap,
+        updated_at: new Date().toISOString()
+      });
+
+      msg.textContent = error ? `Error: ${error.message}` : '✅ Mapa sincronizado correctamente en la nube.';
+    };
+
+    document.getElementById('pullCloudBtn').onclick = async () => {
+      const sb = getSupabaseClient();
+      const msg = document.getElementById('cloudStatusMsg');
+      if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
+      msg.textContent = 'Descargando mapas desde Supabase...';
+      msg.classList.remove('hidden');
+
+      const { data, error } = await sb.from('mindflow_maps').select('*');
+      if (error) { msg.textContent = `Error: ${error.message}`; return; }
+
+      for (const row of (data || [])) {
+        const remoteMap = row.data;
+        for (const node of Object.values(remoteMap.nodes || {})) {
+          for (const asset of (node.assets || [])) {
+            const existing = await dbGet('assets', asset.id);
+            if (!existing) {
+              const { data: fileBlob } = await sb.storage.from('mindflow-assets').download(`${remoteMap.id}/${asset.id}_${asset.name}`);
+              if (fileBlob) {
+                await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob: fileBlob });
+              }
+            }
+          }
+        }
+        await dbPut('maps', remoteMap);
+      }
+
+      allMaps = await dbGetAll('maps');
+      if (allMaps.length > 0) await loadMap(allMaps[0].id);
+      updateStorageStats();
+      msg.textContent = `✅ ${(data || []).length} mapa(s) sincronizados desde la nube.`;
+    };
+
+    // ==========================================
+    // 10. EVENT LISTENERS & INITIALIZATION
+    // ==========================================
+    canvasViewport.addEventListener('pointerdown', (e) => {
+      if (e.target === canvasViewport || e.target === canvasWorld || e.target === connectionsLayer) {
+        isPanning = true;
+        panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+      }
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (isPanning) {
+        pan.x = e.clientX - panStart.x;
+        pan.y = e.clientY - panStart.y;
+        updateTransform();
+      } else if (draggingNode) {
+        draggingNode.x = Math.round((e.clientX - pan.x) / zoom - dragOffset.x);
+        draggingNode.y = Math.round((e.clientY - pan.y) / zoom - dragOffset.y);
+        renderCanvas();
+        scheduleSave();
+      }
+    });
+
+    window.addEventListener('pointerup', () => {
+      isPanning = false;
+      draggingNode = null;
+    });
+
+    canvasViewport.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.08 : 0.92;
+      zoom = Math.min(2.2, Math.max(0.35, zoom * factor));
+      updateTransform();
+    }, { passive: false });
+
+    document.getElementById('zoomInBtn').onclick = () => { zoom = Math.min(2.2, zoom + 0.15); updateTransform(); };
+    document.getElementById('zoomOutBtn').onclick = () => { zoom = Math.max(0.35, zoom - 0.15); updateTransform(); };
+    document.getElementById('centerViewBtn').onclick = () => { pan = { x: 140, y: 120 }; zoom = 1; updateTransform(); };
+    document.getElementById('autoLayoutBtn').onclick = autoLayoutTree;
+    document.getElementById('addChildQuickBtn').onclick = () => {
+      if (selectedNodeId) addChildNode(selectedNodeId);
+    };
+
+    document.getElementById('toggleSidebarBtn').onclick = () => {
+      document.getElementById('mapsSidebar').classList.toggle('hidden');
+    };
+
+    document.getElementById('newMapBtn').onclick = async () => {
+      const m = createDefaultMap(`Mapa Mental #${allMaps.length + 1}`);
+      await dbPut('maps', m);
+      allMaps.push(m);
+      await loadMap(m.id);
+      updateStorageStats();
+    };
+
+    document.getElementById('searchMapsInput').oninput = renderMapsSidebar;
+
+    document.getElementById('mapTitleInput').oninput = (e) => {
+      if (!currentMap) return;
+      currentMap.title = e.target.value;
+      scheduleSave();
+    };
+
+    document.getElementById('nodeTitleInput').oninput = (e) => {
+      const n = currentMap.nodes[selectedNodeId];
+      if (!n) return;
+      n.title = e.target.value;
+      scheduleSave();
+      renderCanvas();
+    };
+
+    document.getElementById('nodeNotesInput').oninput = (e) => {
+      const n = currentMap.nodes[selectedNodeId];
+      if (!n) return;
+      n.notes = e.target.value;
+      scheduleSave();
+      renderCanvas();
+    };
+
+    document.querySelectorAll('.emoji-opt').forEach(btn => {
+      btn.onclick = () => {
+        const n = currentMap.nodes[selectedNodeId];
+        if (!n) return;
+        n.icon = btn.textContent;
+        document.getElementById('inspectorBadge').textContent = n.icon;
+        scheduleSave();
+        renderCanvas();
+      };
+    });
+
+    document.querySelectorAll('.color-opt').forEach(btn => {
+      btn.onclick = () => {
+        const n = currentMap.nodes[selectedNodeId];
+        if (!n) return;
+        n.color = btn.dataset.color;
+        scheduleSave();
+        renderCanvas();
+      };
+    });
+
+    document.getElementById('addLinkBtn').onclick = () => {
+      const n = currentMap.nodes[selectedNodeId];
+      const inp = document.getElementById('newLinkInput');
+      if (!n || !inp.value.trim()) return;
+      n.links = n.links || [];
+      n.links.push(inp.value.trim());
+      inp.value = '';
+      scheduleSave();
+      renderNodeLinks(n);
+      renderCanvas();
+    };
+
+    document.getElementById('assetUploadInput').onchange = async (e) => {
+      const n = currentMap.nodes[selectedNodeId];
+      if (!n) return;
+      n.assets = n.assets || [];
+      for (const file of e.target.files) {
+        const assetId = 'asset_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        await dbPut('assets', { id: assetId, name: file.name, type: file.type, blob: file });
+        n.assets.push({ id: assetId, name: file.name, type: file.type, size: file.size });
+      }
+      scheduleSave();
+      await renderNodeAssets(n);
+      await renderCanvas();
+      updateStorageStats();
+      e.target.value = '';
+    };
+
+    document.getElementById('addImageUrlBtn').onclick = () => {
+      const n = currentMap.nodes[selectedNodeId];
+      const inp = document.getElementById('imageUrlInput');
+      if (!n) return;
+      n.externalImageUrl = inp.value.trim();
+      scheduleSave();
+      renderCanvas();
+    };
+
+    document.getElementById('addTaskBtn').onclick = () => {
+      const n = currentMap.nodes[selectedNodeId];
+      const inp = document.getElementById('newTaskInput');
+      if (!n || !inp.value.trim()) return;
+      n.tasks = n.tasks || [];
+      n.tasks.push({ id: 't_' + Date.now(), text: inp.value.trim(), done: false });
+      inp.value = '';
+      scheduleSave();
+      renderNodeTasks(n);
+      renderCanvas();
+    };
+
+    document.getElementById('deleteNodeBtn').onclick = () => {
+      if (!selectedNodeId || !currentMap.nodes[selectedNodeId]) return;
+      if (!currentMap.nodes[selectedNodeId].parentId) {
+        alert('No se puede eliminar el nodo raíz del mapa.');
+        return;
+      }
+      function deleteRecursive(id) {
+        getChildren(id).forEach(c => deleteRecursive(c.id));
+        delete currentMap.nodes[id];
+      }
+      const parentId = currentMap.nodes[selectedNodeId].parentId;
+      deleteRecursive(selectedNodeId);
+      scheduleSave();
+      selectNode(parentId);
+      renderCanvas();
+    };
+
+    document.getElementById('closeInspectorBtn').onclick = () => {
+      inspectorPanel.classList.add('hidden');
+    };
+
+    document.getElementById('closePreviewBtn').onclick = () => {
+      document.getElementById('previewModal').classList.add('hidden');
+    };
+
+    document.querySelectorAll('.inspector-tab').forEach(tab => {
+      tab.onclick = () => {
+        document.querySelectorAll('.inspector-tab').forEach(t => {
+          t.classList.remove('text-sky-400', 'border-b-2', 'border-sky-400');
+          t.classList.add('text-slate-400');
+        });
+        tab.classList.add('text-sky-400', 'border-b-2', 'border-sky-400');
+        tab.classList.remove('text-slate-400');
+
+        ['general', 'media', 'tasks'].forEach(name => {
+          document.getElementById(`tab-${name}`).classList.toggle('hidden', tab.dataset.tab !== name);
+        });
+      };
+    });
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.key === 'Tab' && selectedNodeId) {
+        e.preventDefault();
+        addChildNode(selectedNodeId);
+      } else if (e.key === 'Enter' && selectedNodeId) {
+        const curr = currentMap.nodes[selectedNodeId];
+        if (curr && curr.parentId) {
+          e.preventDefault();
+          addChildNode(curr.parentId);
+        }
+      }
+    });
+
+    // Boot Application
+    (async function boot() {
+      await initDB();
+      allMaps = await dbGetAll('maps');
+      if (allMaps.length === 0) {
+        const initial = createDefaultMap('Mapa Mental Principal');
+        await dbPut('maps', initial);
+        allMaps.push(initial);
+      }
+      await loadMap(allMaps[0].id);
+      updateTransform();
+      updateStorageStats();
+    })();
+  </script>
+</body>
+</html>

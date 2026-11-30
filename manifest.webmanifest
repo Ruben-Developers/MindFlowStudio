@@ -1,0 +1,18 @@
+{
+  "name": "MindFlow Studio — Mapas Mentales",
+  "short_name": "MindFlow",
+  "description": "Aplicación profesional de mapas mentales con almacenamiento IndexedDB, adjuntos binarios y sincronización híbrida.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0b1120",
+  "theme_color": "#0f172a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
