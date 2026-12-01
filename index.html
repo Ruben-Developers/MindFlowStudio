@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MindFlow Studio — Mapas Mentales Profesionales</title>
+  <title>MindFlow Studio — Red Neural de Mapas Mentales</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -40,19 +40,19 @@
 
   <!-- Top Header Bar -->
   <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 flex items-center justify-between z-30 shrink-0 backdrop-blur">
-    <div class="flex items-center gap-2.5">
-      <button id="toggleSidebarBtn" title="Biblioteca de Mapas" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition">
+    <div class="flex items-center gap-2 min-w-0">
+      <button id="toggleSidebarBtn" title="Biblioteca Jerárquica de Mapas" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition shrink-0">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
       </button>
-      <div class="flex items-center gap-2">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
           <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
         </div>
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
-            <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm md:text-base text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[160px] md:max-w-[260px]" />
-            <span id="saveStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado local
+            <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm md:text-base text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[150px] md:max-w-[240px] truncate" />
+            <span id="saveStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado
             </span>
           </div>
         </div>
@@ -60,8 +60,7 @@
     </div>
 
     <!-- Action Controls -->
-    <div class="flex items-center gap-1.5 md:gap-2">
-      <!-- PWA Install Button (Shown automatically when installable) -->
+    <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
       <button id="installAppBtn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-sky-500/25 transition">
         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
         <span>Instalar App</span>
@@ -77,9 +76,9 @@
         <span class="hidden sm:inline">Nube</span>
       </button>
 
-      <button id="exportZipBtn" title="Exportar paquete .mindflow (ZIP con archivos)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+      <button id="exportZipBtn" title="Exportar paquete .mindflow (red completa descendiente)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
         <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <span class="hidden lg:inline">Exportar</span>
+        <span class="hidden lg:inline">Exportar Red</span>
       </button>
 
       <label title="Importar archivo .mindflow o .json" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
@@ -90,21 +89,29 @@
     </div>
   </header>
 
+  <!-- Neural Breadcrumb Navigation Bar (Shown when inside a child map or network) -->
+  <div id="breadcrumbBar" class="h-9 bg-slate-950/90 border-b border-slate-800/90 px-3 flex items-center justify-between text-xs z-20 shrink-0 hidden">
+    <div id="breadcrumbTrail" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-1"></div>
+    <button id="backToParentMapBtn" class="ml-2 px-2.5 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 text-[11px] font-medium shrink-0 transition">
+      ← Volver al Mapa Padre
+    </button>
+  </div>
+
   <!-- Main Workspace -->
   <div class="flex-1 flex relative overflow-hidden">
 
-    <!-- Left Sidebar: Multi-Map Library (IndexedDB) -->
+    <!-- Left Sidebar: Hierarchical Multi-Map Library (IndexedDB) -->
     <aside id="mapsSidebar" class="w-72 bg-slate-900/95 border-r border-slate-800 flex flex-col z-20 shrink-0 transition-all duration-200">
       <div class="p-3 border-b border-slate-800 flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mis Mapas (IndexedDB)</span>
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Red de Mapas</span>
         <button id="newMapBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center gap-1 transition">
-          <span>+ Nuevo</span>
+          <span>+ Nuevo Raíz</span>
         </button>
       </div>
       <div class="p-2.5 border-b border-slate-800">
-        <input id="searchMapsInput" type="text" placeholder="Buscar mapa..." class="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
+        <input id="searchMapsInput" type="text" placeholder="Buscar en toda la red..." class="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
       </div>
-      <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1.5"></div>
+      <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
       <div class="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
         <span>Almacenamiento local:</span>
         <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
@@ -130,7 +137,7 @@
     </main>
 
     <!-- Right Inspector Panel -->
-    <aside id="inspectorPanel" class="w-80 md:w-96 bg-slate-900/95 border-l border-slate-800 flex flex-col z-20 shrink-0 hidden">
+    <aside id="inspectorPanel" class="w-80 md:w-[410px] bg-slate-900/95 border-l border-slate-800 flex flex-col z-20 shrink-0 hidden">
       <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
         <div class="flex items-center gap-2">
           <span id="inspectorBadge" class="text-lg">💡</span>
@@ -148,7 +155,7 @@
       <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-medium bg-slate-950/40">
         <button data-tab="general" class="inspector-tab py-2.5 text-sky-400 border-b-2 border-sky-400">General</button>
         <button data-tab="media" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Docs & Media</button>
-        <button data-tab="tasks" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Tareas</button>
+        <button data-tab="tasks" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Tareas & Submapas</button>
       </div>
 
       <!-- Tab Content -->
@@ -169,7 +176,7 @@
                 <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📄</button>
                 <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🎯</button>
                 <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">⚡</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📌</button>
+                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🧠</button>
               </div>
             </div>
             <div>
@@ -204,7 +211,7 @@
         <div id="tab-media" class="space-y-4 hidden">
           <div class="p-3.5 border border-dashed border-slate-700 rounded-xl bg-slate-800/40 text-center space-y-2">
             <p class="text-xs text-slate-300 font-medium">Adjuntar Imágenes o Documentos</p>
-            <p class="text-[11px] text-slate-400">Se almacenan como binarios reales (Blob) en IndexedDB sin límite de 5MB.</p>
+            <p class="text-[11px] text-slate-400">Se almacenan como binarios reales (Blob) en IndexedDB.</p>
             <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium cursor-pointer transition">
               <span>Seleccionar Archivos</span>
               <input id="assetUploadInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.csv" class="hidden" />
@@ -222,12 +229,17 @@
           <div id="nodeAssetsList" class="space-y-2.5"></div>
         </div>
 
-        <!-- TASKS TAB -->
-        <div id="tab-tasks" class="space-y-3">
-          <div class="flex gap-1.5">
-            <input id="newTaskInput" type="text" placeholder="Nueva tarea en este nodo..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
-            <button id="addTaskBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">+</button>
+        <!-- TASKS & SUB-MAPS TAB -->
+        <div id="tab-tasks" class="space-y-3 hidden">
+          <div class="p-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-indigo-200 leading-relaxed">
+            Crea subtareas en múltiples niveles o pulsa <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-600 text-white font-semibold">🧠 Mapa Hijo</span> para convertir cualquier tarea (y sus subtareas) en un nuevo Mapa Mental conectado.
           </div>
+
+          <div class="flex gap-1.5">
+            <input id="newTaskInput" type="text" placeholder="Nueva tarea principal..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+            <button id="addTaskBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">+ Tarea</button>
+          </div>
+
           <div id="nodeTasksList" class="space-y-1.5"></div>
         </div>
       </div>
@@ -246,7 +258,7 @@
       </div>
 
       <p class="text-xs text-slate-300 leading-relaxed">
-        Conecta tu proyecto gratuito de <strong>Supabase</strong> para sincronizar tus mapas y archivos binarios entre tu PC Windows, tablet y móvil Android.
+        Conecta tu proyecto gratuito de <strong>Supabase</strong> para sincronizar toda tu red de mapas y archivos binarios entre Windows, tablet y móvil Android.
       </p>
 
       <div class="space-y-3">
@@ -407,12 +419,128 @@ on conflict do nothing;</pre>
     }
 
     // ==========================================
-    // 3. APPLICATION STATE & DEFAULT TEMPLATE
+    // 3. RECURSIVE TASK & FRACTAL MAP HELPERS
+    // ==========================================
+    function countRecursiveTasks(tasks = []) {
+      let total = 0;
+      let done = 0;
+      let linkedMaps = 0;
+      for (const t of tasks) {
+        total += 1;
+        if (t.done) done += 1;
+        if (t.linkedMapId) linkedMaps += 1;
+        if (t.subtasks && t.subtasks.length > 0) {
+          const sub = countRecursiveTasks(t.subtasks);
+          total += sub.total;
+          done += sub.done;
+          linkedMaps += sub.linkedMaps;
+        }
+      }
+      return { total, done, linkedMaps };
+    }
+
+    function cloneSubtasksDeep(subtasks = []) {
+      return subtasks.map(st => ({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text: st.text,
+        done: !!st.done,
+        collapsed: false,
+        linkedMapId: st.linkedMapId || null,
+        subtasks: cloneSubtasksDeep(st.subtasks || [])
+      }));
+    }
+
+    // Option A: Promote a Task into a Child Mind Map, converting its direct subtasks into first-level child nodes
+    // and preserving any deeper sub-subtasks inside each resulting node!
+    async function promoteTaskToChildMap(task, sourceNodeId) {
+      if (task.linkedMapId) {
+        const existing = allMaps.find(m => m.id === task.linkedMapId);
+        if (existing) {
+          await loadMap(existing.id);
+          return;
+        }
+      }
+
+      const newMapId = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const rootNodeId = 'node_' + Date.now() + '_root';
+      const nodes = {};
+
+      const directSubtasks = task.subtasks || [];
+      nodes[rootNodeId] = {
+        id: rootNodeId,
+        parentId: null,
+        title: task.text || 'Nuevo Sub-Mapa',
+        icon: '🧠',
+        color: '#818cf8',
+        x: 100,
+        y: Math.max(180, 90 + (directSubtasks.length * 55)),
+        notes: `Mapa hijo originado desde la tarea "${task.text}" en el mapa "${currentMap.title}".`,
+        links: [],
+        assets: [],
+        tasks: [],
+        collapsed: false
+      };
+
+      directSubtasks.forEach((sub, idx) => {
+        const childNodeId = 'node_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+        nodes[childNodeId] = {
+          id: childNodeId,
+          parentId: rootNodeId,
+          title: sub.text,
+          icon: sub.done ? '✅' : '💡',
+          color: '#38bdf8',
+          x: 420,
+          y: 90 + (idx * 120),
+          notes: '',
+          links: [],
+          assets: [],
+          tasks: cloneSubtasksDeep(sub.subtasks || []),
+          collapsed: false
+        };
+      });
+
+      const newChildMap = {
+        id: newMapId,
+        title: task.text || 'Sub-Mapa Mental',
+        parentMapId: currentMap.id,
+        parentNodeId: sourceNodeId,
+        parentTaskId: task.id,
+        updatedAt: Date.now(),
+        nodes
+      };
+
+      task.linkedMapId = newMapId;
+      await dbPut('maps', newChildMap);
+      allMaps.push(newChildMap);
+      await dbPut('maps', currentMap);
+      updateStorageStats();
+      await loadMap(newMapId);
+    }
+
+    // Get all descendant map IDs (for recursive .mindflow export)
+    function getDescendantMapIds(rootMapId) {
+      const visited = new Set([rootMapId]);
+      const queue = [rootMapId];
+      while (queue.length > 0) {
+        const currId = queue.shift();
+        const children = allMaps.filter(m => m.parentMapId === currId);
+        for (const ch of children) {
+          if (!visited.has(ch.id)) {
+            visited.add(ch.id);
+            queue.push(ch.id);
+          }
+        }
+      }
+      return Array.from(visited);
+    }
+
+    // ==========================================
+    // 4. APPLICATION STATE & DEFAULT TEMPLATE
     // ==========================================
     let allMaps = [];
     let currentMap = null;
     let selectedNodeId = null;
-    let pan = { x: 180, y: 140 };
+    let pan = { x: 140, y: 120 };
     let zoom = 1;
     let isPanning = false;
     let panStart = { x: 0, y: 0 };
@@ -424,30 +552,50 @@ on conflict do nothing;</pre>
       const rootId = 'node_' + Date.now();
       const c1 = rootId + '_1';
       const c2 = rootId + '_2';
-      const c3 = rootId + '_3';
       return {
         id: 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         title,
+        parentMapId: null,
+        parentNodeId: null,
+        parentTaskId: null,
         updatedAt: Date.now(),
         nodes: {
           [rootId]: {
             id: rootId, parentId: null, title: title, icon: '🚀', color: '#38bdf8',
-            x: 120, y: 240, notes: 'Nodo raíz del mapa. Usa Tab para crear hijos o abre el inspector lateral para adjuntar PDFs, imágenes y tareas.',
-            links: [], assets: [], tasks: [{ id: 't1', text: 'Explorar adjuntos y sincronización', done: true }], collapsed: false
+            x: 100, y: 210, notes: 'Nodo raíz. Abre la pestaña "Tareas & Submapas" para crear subtareas multinivel o expandir cualquier tarea como un nuevo Mapa Mental hijo.',
+            links: [], assets: [],
+            tasks: [
+              {
+                id: 't_demo_1',
+                text: 'Lanzamiento de Producto',
+                done: false,
+                collapsed: false,
+                linkedMapId: null,
+                subtasks: [
+                  {
+                    id: 't_demo_1_1',
+                    text: 'Estrategia de Marketing',
+                    done: false,
+                    collapsed: false,
+                    linkedMapId: null,
+                    subtasks: [
+                      { id: 't_demo_1_1_1', text: 'Campaña Redes Sociales', done: true, collapsed: false, linkedMapId: null, subtasks: [] }
+                    ]
+                  },
+                  { id: 't_demo_1_2', text: 'Preparar Documentación Comercial', done: false, collapsed: false, linkedMapId: null, subtasks: [] }
+                ]
+              }
+            ],
+            collapsed: false
           },
           [c1]: {
             id: c1, parentId: rootId, title: 'Documentación & PDFs', icon: '📄', color: '#818cf8',
-            x: 440, y: 110, notes: 'Adjunta contratos, manuales o imágenes directamente en IndexedDB.',
+            x: 420, y: 130, notes: 'Adjunta contratos, manuales o imágenes directamente en IndexedDB.',
             links: [], assets: [], tasks: [], collapsed: false
           },
           [c2]: {
-            id: c2, parentId: rootId, title: 'Planificación & Tareas', icon: '🎯', color: '#34d399',
-            x: 440, y: 240, notes: 'Organiza hitos clave con listas de verificación.',
-            links: [], assets: [], tasks: [{ id: 't2', text: 'Definir entregables clave', done: false }], collapsed: false
-          },
-          [c3]: {
-            id: c3, parentId: rootId, title: 'Sincronización Multi-Equipo', icon: '⚡', color: '#fbbf24',
-            x: 440, y: 370, notes: 'Instala esta app en Windows, tablet y Android y conecta Supabase si deseas sincronizar en la nube.',
+            id: c2, parentId: rootId, title: 'Red Neural Fractal', icon: '🧠', color: '#34d399',
+            x: 420, y: 280, notes: 'Pulsa el botón 🧠 junto a cualquier tarea para convertirla en un Mapa Mental hijo conectado.',
             links: [], assets: [], tasks: [], collapsed: false
           }
         }
@@ -465,13 +613,66 @@ on conflict do nothing;</pre>
         const idx = allMaps.findIndex(m => m.id === currentMap.id);
         if (idx >= 0) allMaps[idx] = currentMap;
         renderMapsSidebar();
+        renderBreadcrumbs();
         updateStorageStats();
-        if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado local';
+        if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado';
       }, 250);
     }
 
     // ==========================================
-    // 4. RENDERING ENGINE (NODES & BEZIER EDGES)
+    // 5. BREADCRUMB NEURAL NAVIGATION
+    // ==========================================
+    function renderBreadcrumbs() {
+      const bar = document.getElementById('breadcrumbBar');
+      const trail = document.getElementById('breadcrumbTrail');
+      if (!currentMap) return;
+
+      const chain = [];
+      let curr = currentMap;
+      const guard = new Set();
+      while (curr && !guard.has(curr.id)) {
+        guard.add(curr.id);
+        chain.unshift(curr);
+        curr = curr.parentMapId ? allMaps.find(m => m.id === curr.parentMapId) : null;
+      }
+
+      if (chain.length <= 1) {
+        bar.classList.add('hidden');
+        return;
+      }
+
+      bar.classList.remove('hidden');
+      trail.innerHTML = '';
+      chain.forEach((m, idx) => {
+        const isLast = idx === chain.length - 1;
+        const btn = document.createElement('button');
+        btn.className = isLast
+          ? 'font-semibold text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10'
+          : 'text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800 transition';
+        btn.textContent = `${idx === 0 ? '🏠' : '🧠'} ${m.title}`;
+        if (!isLast) {
+          btn.onclick = () => loadMap(m.id);
+        }
+        trail.appendChild(btn);
+
+        if (!isLast) {
+          const sep = document.createElement('span');
+          sep.className = 'text-slate-600';
+          sep.textContent = '›';
+          trail.appendChild(sep);
+        }
+      });
+    }
+
+    document.getElementById('backToParentMapBtn').onclick = () => {
+      if (currentMap && currentMap.parentMapId) {
+        const targetNodeId = currentMap.parentNodeId;
+        loadMap(currentMap.parentMapId, targetNodeId);
+      }
+    };
+
+    // ==========================================
+    // 6. RENDERING ENGINE (NODES & BEZIER EDGES)
     // ==========================================
     const canvasViewport = document.getElementById('canvasViewport');
     const canvasWorld = document.getElementById('canvasWorld');
@@ -505,13 +706,12 @@ on conflict do nothing;</pre>
 
       const nodes = Object.values(currentMap.nodes);
 
-      // Render connections
       nodes.forEach(node => {
         if (!node.parentId || isNodeHidden(node.id)) return;
         const parent = currentMap.nodes[node.parentId];
         if (!parent) return;
 
-        const x1 = parent.x + 220;
+        const x1 = parent.x + 225;
         const y1 = parent.y + 34;
         const x2 = node.x;
         const y2 = node.y + 34;
@@ -526,19 +726,17 @@ on conflict do nothing;</pre>
         connectionsLayer.appendChild(path);
       });
 
-      // Render nodes
       for (const node of nodes) {
         if (isNodeHidden(node.id)) continue;
         const children = getChildren(node.id);
         const card = document.createElement('div');
         card.dataset.id = node.id;
-        card.className = `node-card absolute w-[220px] rounded-xl bg-slate-900/95 border border-slate-700/90 p-3 cursor-pointer ${selectedNodeId === node.id ? 'node-selected' : ''}`;
+        card.className = `node-card absolute w-[225px] rounded-xl bg-slate-900/95 border border-slate-700/90 p-3 cursor-pointer ${selectedNodeId === node.id ? 'node-selected' : ''}`;
         card.style.left = `${node.x}px`;
         card.style.top = `${node.y}px`;
         card.style.borderLeftWidth = '4px';
         card.style.borderLeftColor = node.color || '#38bdf8';
 
-        // Check for image preview
         let imagePreviewHTML = '';
         if (node.externalImageUrl) {
           imagePreviewHTML = `<img src="${node.externalImageUrl}" class="w-full h-24 object-cover rounded-lg mt-2 border border-slate-800" />`;
@@ -552,8 +750,7 @@ on conflict do nothing;</pre>
           }
         }
 
-        const totalTasks = (node.tasks || []).length;
-        const doneTasks = (node.tasks || []).filter(t => t.done).length;
+        const taskStats = countRecursiveTasks(node.tasks || []);
         const docsCount = (node.assets || []).length + (node.links || []).length;
 
         card.innerHTML = `
@@ -569,7 +766,8 @@ on conflict do nothing;</pre>
           <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-800/80 text-[10px] text-slate-400">
             <div class="flex items-center gap-2">
               ${docsCount > 0 ? `<span class="text-sky-400">📎 ${docsCount}</span>` : ''}
-              ${totalTasks > 0 ? `<span class="text-emerald-400">☑ ${doneTasks}/${totalTasks}</span>` : ''}
+              ${taskStats.total > 0 ? `<span class="text-emerald-400">☑ ${taskStats.done}/${taskStats.total}</span>` : ''}
+              ${taskStats.linkedMaps > 0 ? `<span class="text-indigo-400 font-semibold" title="Contiene sub-mapas vinculados">🧠 ${taskStats.linkedMaps}</span>` : ''}
             </div>
             ${children.length > 0 ? `
               <button data-action="toggle-collapse" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">
@@ -579,7 +777,6 @@ on conflict do nothing;</pre>
           </div>
         `;
 
-        // Pointer drag & select
         card.addEventListener('pointerdown', (e) => {
           if (e.target.closest('button')) return;
           e.stopPropagation();
@@ -615,7 +812,7 @@ on conflict do nothing;</pre>
     }
 
     // ==========================================
-    // 5. NODE OPERATIONS & AUTO-LAYOUT
+    // 7. NODE OPERATIONS & AUTO-LAYOUT
     // ==========================================
     function addChildNode(parentId) {
       const parent = currentMap.nodes[parentId];
@@ -629,7 +826,7 @@ on conflict do nothing;</pre>
         title: 'Nueva Idea',
         icon: '💡',
         color: parent.color || '#38bdf8',
-        x: parent.x + 290,
+        x: parent.x + 295,
         y: parent.y + (siblings.length * 105),
         notes: '',
         links: [],
@@ -648,7 +845,7 @@ on conflict do nothing;</pre>
       let currentY = 80;
       function layoutSubtree(node, depth) {
         const children = node.collapsed ? [] : getChildren(node.id);
-        node.x = 80 + depth * 300;
+        node.x = 80 + depth * 305;
         if (children.length === 0) {
           node.y = currentY;
           currentY += 125;
@@ -665,7 +862,7 @@ on conflict do nothing;</pre>
     }
 
     // ==========================================
-    // 6. INSPECTOR PANEL & ATTACHMENTS
+    // 8. INSPECTOR PANEL & RECURSIVE TASK TREE
     // ==========================================
     const inspectorPanel = document.getElementById('inspectorPanel');
 
@@ -768,102 +965,235 @@ on conflict do nothing;</pre>
       modal.classList.add('flex');
     }
 
+    // Recursive Multi-Level Task Tree Renderer
     function renderNodeTasks(node) {
       const container = document.getElementById('nodeTasksList');
       container.innerHTML = '';
-      (node.tasks || []).forEach((task, idx) => {
-        const row = document.createElement('div');
-        row.className = 'flex items-center justify-between bg-slate-800/80 px-2.5 py-2 rounded-lg text-xs';
-        row.innerHTML = `
-          <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-0">
-            <input type="checkbox" ${task.done ? 'checked' : ''} class="rounded accent-sky-500" />
-            <span class="${task.done ? 'line-through text-slate-500' : 'text-slate-200'} truncate">${escapeHtml(task.text)}</span>
-          </label>
-          <button class="text-slate-400 hover:text-rose-400 ml-2">✕</button>
-        `;
-        row.querySelector('input').onchange = (e) => {
-          task.done = e.target.checked;
-          scheduleSave();
-          renderNodeTasks(node);
-          renderCanvas();
-        };
-        row.querySelector('button').onclick = () => {
-          node.tasks.splice(idx, 1);
-          scheduleSave();
-          renderNodeTasks(node);
-          renderCanvas();
-        };
-        container.appendChild(row);
-      });
+      node.tasks = node.tasks || [];
+
+      function buildTaskTree(tasksArray, depth) {
+        const wrapper = document.createElement('div');
+        wrapper.className = depth > 0 ? 'ml-4 pl-2.5 border-l border-slate-700/80 space-y-1.5 mt-1.5' : 'space-y-2';
+
+        tasksArray.forEach((task, idx) => {
+          task.subtasks = task.subtasks || [];
+          const hasSub = task.subtasks.length > 0;
+          const hasLinkedMap = !!(task.linkedMapId && allMaps.some(m => m.id === task.linkedMapId));
+          if (!hasLinkedMap && task.linkedMapId) task.linkedMapId = null;
+
+          const itemCard = document.createElement('div');
+          itemCard.className = `rounded-xl border p-2 transition ${hasLinkedMap ? 'bg-indigo-950/35 border-indigo-500/40' : 'bg-slate-800/75 border-slate-700/70'}`;
+
+          itemCard.innerHTML = `
+            <div class="flex items-center justify-between gap-1.5">
+              <div class="flex items-center gap-1.5 flex-1 min-w-0">
+                ${hasSub ? `<button data-act="toggle" class="w-4 h-4 text-[10px] text-slate-400 hover:text-white shrink-0">${task.collapsed ? '▶' : '▼'}</button>` : `<span class="w-4 shrink-0"></span>`}
+                <input type="checkbox" ${task.done ? 'checked' : ''} class="rounded accent-sky-500 shrink-0 cursor-pointer" />
+                <input type="text" value="${escapeHtml(task.text)}" class="task-text-edit bg-transparent text-xs w-full focus:outline-none focus:bg-slate-900 px-1 py-0.5 rounded ${task.done ? 'line-through text-slate-500' : 'text-slate-100'}" />
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button data-act="add-sub" title="Añadir subtarea" class="px-1.5 py-0.5 rounded bg-slate-700/80 hover:bg-sky-600 text-[10px] text-slate-200 hover:text-white font-medium">+Sub</button>
+                <button data-act="promote-map" title="${hasLinkedMap ? 'Abrir Mapa Mental Hijo' : 'Convertir en Mapa Mental Hijo'}" class="px-1.5 py-0.5 rounded ${hasLinkedMap ? 'bg-indigo-600 text-white' : 'bg-slate-700/80 hover:bg-indigo-600 text-indigo-300 hover:text-white'} text-[10px] font-medium flex items-center gap-0.5">
+                  <span>🧠</span>${hasLinkedMap ? '<span>Abrir</span>' : ''}
+                </button>
+                <button data-act="del" title="Eliminar tarea" class="p-1 text-slate-400 hover:text-rose-400 text-xs">✕</button>
+              </div>
+            </div>
+            <div data-slot="sub-input" class="hidden mt-2 flex gap-1 pl-5">
+              <input type="text" placeholder="Escribir subtarea..." class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white focus:outline-none focus:border-sky-500" />
+              <button class="px-2 py-1 bg-sky-600 hover:bg-sky-500 rounded text-[11px] text-white font-medium">OK</button>
+            </div>
+          `;
+
+          // Checkbox manual completion (Point 2: strictly manual)
+          itemCard.querySelector('input[type="checkbox"]').onchange = (e) => {
+            task.done = e.target.checked;
+            scheduleSave();
+            renderNodeTasks(node);
+            renderCanvas();
+          };
+
+          // Inline task title edit
+          itemCard.querySelector('.task-text-edit').oninput = (e) => {
+            task.text = e.target.value;
+            scheduleSave();
+          };
+
+          // Toggle collapse subtasks
+          const toggleBtn = itemCard.querySelector('[data-act="toggle"]');
+          if (toggleBtn) {
+            toggleBtn.onclick = () => {
+              task.collapsed = !task.collapsed;
+              scheduleSave();
+              renderNodeTasks(node);
+            };
+          }
+
+          // Add Subtask inline prompt
+          const subInputSlot = itemCard.querySelector('[data-slot="sub-input"]');
+          const subTextField = subInputSlot.querySelector('input');
+          const subOkBtn = subInputSlot.querySelector('button');
+
+          itemCard.querySelector('[data-act="add-sub"]').onclick = () => {
+            subInputSlot.classList.toggle('hidden');
+            if (!subInputSlot.classList.contains('hidden')) subTextField.focus();
+          };
+
+          const commitSubtask = () => {
+            const val = subTextField.value.trim();
+            if (!val) return;
+            task.collapsed = false;
+            task.subtasks.push({
+              id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+              text: val,
+              done: false,
+              collapsed: false,
+              linkedMapId: null,
+              subtasks: []
+            });
+            scheduleSave();
+            renderNodeTasks(node);
+            renderCanvas();
+          };
+
+          subOkBtn.onclick = commitSubtask;
+          subTextField.onkeydown = (e) => {
+            if (e.key === 'Enter') { e.preventDefault(); commitSubtask(); }
+          };
+
+          // Promote Task -> Child Mind Map (Option A)
+          itemCard.querySelector('[data-act="promote-map"]').onclick = () => {
+            promoteTaskToChildMap(task, node.id);
+          };
+
+          // Delete Task
+          itemCard.querySelector('[data-act="del"]').onclick = () => {
+            tasksArray.splice(idx, 1);
+            scheduleSave();
+            renderNodeTasks(node);
+            renderCanvas();
+          };
+
+          if (hasSub && !task.collapsed) {
+            itemCard.appendChild(buildTaskTree(task.subtasks, depth + 1));
+          }
+
+          wrapper.appendChild(itemCard);
+        });
+
+        return wrapper;
+      }
+
+      if (node.tasks.length === 0) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No hay tareas en este nodo todavía.</p>`;
+        return;
+      }
+
+      container.appendChild(buildTaskTree(node.tasks, 0));
     }
 
     // ==========================================
-    // 7. MULTI-MAP LIBRARY SIDEBAR
+    // 9. HIERARCHICAL MULTI-MAP SIDEBAR
     // ==========================================
     function renderMapsSidebar() {
-      const query = document.getElementById('searchMapsInput').value.toLowerCase();
+      const query = document.getElementById('searchMapsInput').value.toLowerCase().trim();
       const container = document.getElementById('mapsListContainer');
       container.innerHTML = '';
 
-      allMaps
-        .filter(m => m.title.toLowerCase().includes(query))
-        .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
-        .forEach(map => {
-          const isActive = currentMap && map.id === currentMap.id;
-          const item = document.createElement('div');
-          item.className = `p-2.5 rounded-xl border cursor-pointer transition flex items-center justify-between ${isActive ? 'bg-sky-500/15 border-sky-500/50 text-white' : 'bg-slate-800/50 border-slate-800 text-slate-300 hover:bg-slate-800'}`;
-          item.innerHTML = `
+      function renderMapItem(map, depth) {
+        const isActive = currentMap && map.id === currentMap.id;
+        const item = document.createElement('div');
+        item.style.marginLeft = `${depth * 14}px`;
+        item.className = `p-2 rounded-xl border cursor-pointer transition flex items-center justify-between ${isActive ? 'bg-sky-500/15 border-sky-500/50 text-white' : 'bg-slate-800/50 border-slate-800 text-slate-300 hover:bg-slate-800'}`;
+        item.innerHTML = `
+          <div class="min-w-0 flex-1 flex items-center gap-1.5">
+            <span class="text-xs shrink-0">${depth > 0 ? '↳ 🧠' : '🗺️'}</span>
             <div class="min-w-0 flex-1">
               <p class="text-xs font-semibold truncate">${escapeHtml(map.title)}</p>
-              <p class="text-[10px] text-slate-400 mt-0.5">${Object.keys(map.nodes || {}).length} nodos · ${new Date(map.updatedAt || Date.now()).toLocaleDateString()}</p>
+              <p class="text-[10px] text-slate-400">${Object.keys(map.nodes || {}).length} nodos</p>
             </div>
-            ${allMaps.length > 1 ? `<button title="Eliminar mapa" class="p-1 text-slate-500 hover:text-rose-400 text-xs">✕</button>` : ''}
-          `;
-          item.onclick = (e) => {
-            if (e.target.closest('button')) return;
-            loadMap(map.id);
+          </div>
+          ${allMaps.length > 1 ? `<button title="Eliminar mapa" class="p-1 text-slate-500 hover:text-rose-400 text-xs shrink-0">✕</button>` : ''}
+        `;
+
+        item.onclick = (e) => {
+          if (e.target.closest('button')) return;
+          loadMap(map.id);
+        };
+
+        const delBtn = item.querySelector('button');
+        if (delBtn) {
+          delBtn.onclick = async (e) => {
+            e.stopPropagation();
+            await dbDelete('maps', map.id);
+            allMaps = allMaps.filter(m => m.id !== map.id);
+            if (currentMap.id === map.id) await loadMap(allMaps[0].id);
+            else renderMapsSidebar();
+            updateStorageStats();
           };
-          const delBtn = item.querySelector('button');
-          if (delBtn) {
-            delBtn.onclick = async (e) => {
-              e.stopPropagation();
-              await dbDelete('maps', map.id);
-              allMaps = allMaps.filter(m => m.id !== map.id);
-              if (currentMap.id === map.id) await loadMap(allMaps[0].id);
-              else renderMapsSidebar();
-              updateStorageStats();
-            };
-          }
-          container.appendChild(item);
-        });
+        }
+
+        container.appendChild(item);
+
+        // Render child maps recursively
+        const childMaps = allMaps
+          .filter(m => m.parentMapId === map.id)
+          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+        childMaps.forEach(cm => renderMapItem(cm, depth + 1));
+      }
+
+      if (query) {
+        allMaps
+          .filter(m => m.title.toLowerCase().includes(query))
+          .forEach(m => renderMapItem(m, 0));
+      } else {
+        const rootMaps = allMaps
+          .filter(m => !m.parentMapId || !allMaps.some(p => p.id === m.parentMapId))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
+        rootMaps.forEach(rm => renderMapItem(rm, 0));
+      }
     }
 
-    async function loadMap(mapId) {
+    async function loadMap(mapId, focusNodeId = null) {
       const found = allMaps.find(m => m.id === mapId) || await dbGet('maps', mapId);
       if (!found) return;
       currentMap = found;
       document.getElementById('mapTitleInput').value = currentMap.title;
-      const firstId = Object.keys(currentMap.nodes)[0];
-      selectedNodeId = firstId || null;
+      const initialNodeId = (focusNodeId && currentMap.nodes[focusNodeId]) ? focusNodeId : Object.keys(currentMap.nodes)[0];
+      selectedNodeId = initialNodeId || null;
       renderMapsSidebar();
+      renderBreadcrumbs();
       if (selectedNodeId) await selectNode(selectedNodeId);
       else renderCanvas();
     }
 
     // ==========================================
-    // 8. .MINDFLOW PORTABLE ZIP EXPORT & IMPORT
+    // 10. .MINDFLOW NETWORK EXPORT & IMPORT (POINT 3)
     // ==========================================
     document.getElementById('exportZipBtn').addEventListener('click', async () => {
       if (!currentMap || typeof JSZip === 'undefined') return;
       const zip = new JSZip();
-      zip.file('map.json', JSON.stringify(currentMap, null, 2));
-      const assetsFolder = zip.folder('assets');
+      const networkIds = getDescendantMapIds(currentMap.id);
+      const networkMaps = networkIds.map(id => allMaps.find(m => m.id === id)).filter(Boolean);
 
-      for (const node of Object.values(currentMap.nodes)) {
-        for (const asset of (node.assets || [])) {
-          const rec = await dbGet('assets', asset.id);
-          if (rec && rec.blob) {
-            assetsFolder.file(`${asset.id}_${asset.name}`, rec.blob);
+      zip.file('network.json', JSON.stringify({
+        version: 2,
+        rootMapId: currentMap.id,
+        maps: networkMaps
+      }, null, 2));
+
+      const assetsFolder = zip.folder('assets');
+      const exportedAssets = new Set();
+
+      for (const m of networkMaps) {
+        for (const node of Object.values(m.nodes || {})) {
+          for (const asset of (node.assets || [])) {
+            if (exportedAssets.has(asset.id)) continue;
+            const rec = await dbGet('assets', asset.id);
+            if (rec && rec.blob) {
+              assetsFolder.file(`${asset.id}_${asset.name}`, rec.blob);
+              exportedAssets.add(asset.id);
+            }
           }
         }
       }
@@ -871,7 +1201,7 @@ on conflict do nothing;</pre>
       const content = await zip.generateAsync({ type: 'blob' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(content);
-      const safeName = currentMap.title.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'mapa';
+      const safeName = currentMap.title.replace(/[^a-z0-9_-]/gi, '_').toLowerCase() || 'red_mental';
       a.download = `${safeName}.mindflow`;
       a.click();
     });
@@ -891,30 +1221,71 @@ on conflict do nothing;</pre>
         }
       } else {
         const zip = await JSZip.loadAsync(file);
-        const mapFile = zip.file('map.json');
-        if (!mapFile) return alert('Archivo .mindflow inválido');
-        const mapData = JSON.parse(await mapFile.async('text'));
-        mapData.id = 'map_' + Date.now();
+        const netFile = zip.file('network.json');
+        const legacyMapFile = zip.file('map.json');
 
-        for (const node of Object.values(mapData.nodes)) {
-          for (const asset of (node.assets || [])) {
-            const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
-            if (zipEntry) {
-              const blob = await zipEntry.async('blob');
-              await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
+        if (netFile) {
+          const netData = JSON.parse(await netFile.async('text'));
+          const idRemap = {};
+          for (const m of (netData.maps || [])) {
+            idRemap[m.id] = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          }
+
+          function remapTaskLinks(tasks = []) {
+            for (const t of tasks) {
+              if (t.linkedMapId && idRemap[t.linkedMapId]) {
+                t.linkedMapId = idRemap[t.linkedMapId];
+              }
+              if (t.subtasks) remapTaskLinks(t.subtasks);
             }
           }
+
+          for (const m of (netData.maps || [])) {
+            const oldId = m.id;
+            m.id = idRemap[oldId];
+            m.parentMapId = (m.parentMapId && idRemap[m.parentMapId]) ? idRemap[m.parentMapId] : null;
+
+            for (const node of Object.values(m.nodes || {})) {
+              remapTaskLinks(node.tasks || []);
+              for (const asset of (node.assets || [])) {
+                const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
+                if (zipEntry) {
+                  const blob = await zipEntry.async('blob');
+                  await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
+                }
+              }
+            }
+            await dbPut('maps', m);
+            allMaps.push(m);
+          }
+
+          const newRootId = idRemap[netData.rootMapId] || allMaps[allMaps.length - 1].id;
+          await loadMap(newRootId);
+        } else if (legacyMapFile) {
+          const mapData = JSON.parse(await legacyMapFile.async('text'));
+          mapData.id = 'map_' + Date.now();
+          for (const node of Object.values(mapData.nodes)) {
+            for (const asset of (node.assets || [])) {
+              const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
+              if (zipEntry) {
+                const blob = await zipEntry.async('blob');
+                await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
+              }
+            }
+          }
+          await dbPut('maps', mapData);
+          allMaps.push(mapData);
+          await loadMap(mapData.id);
+        } else {
+          alert('Archivo .mindflow inválido');
         }
-        await dbPut('maps', mapData);
-        allMaps.push(mapData);
-        await loadMap(mapData.id);
       }
       updateStorageStats();
       e.target.value = '';
     });
 
     // ==========================================
-    // 9. SUPABASE CLOUD SYNC (OPTIONAL HYBRID)
+    // 11. SUPABASE CLOUD SYNC (OPTIONAL HYBRID)
     // ==========================================
     const cloudModal = document.getElementById('cloudModal');
     document.getElementById('cloudSyncBtn').onclick = () => {
@@ -944,33 +1315,34 @@ on conflict do nothing;</pre>
       const sb = getSupabaseClient();
       const msg = document.getElementById('cloudStatusMsg');
       if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
-      msg.textContent = 'Subiendo mapa y adjuntos a Supabase...';
+      msg.textContent = 'Subiendo toda la red de mapas y adjuntos...';
       msg.classList.remove('hidden');
 
-      for (const node of Object.values(currentMap.nodes)) {
-        for (const asset of (node.assets || [])) {
-          const rec = await dbGet('assets', asset.id);
-          if (rec && rec.blob) {
-            await sb.storage.from('mindflow-assets').upload(`${currentMap.id}/${asset.id}_${asset.name}`, rec.blob, { upsert: true });
+      for (const m of allMaps) {
+        for (const node of Object.values(m.nodes || {})) {
+          for (const asset of (node.assets || [])) {
+            const rec = await dbGet('assets', asset.id);
+            if (rec && rec.blob) {
+              await sb.storage.from('mindflow-assets').upload(`${m.id}/${asset.id}_${asset.name}`, rec.blob, { upsert: true });
+            }
           }
         }
+        const { error } = await sb.from('mindflow_maps').upsert({
+          id: m.id,
+          title: m.title,
+          data: m,
+          updated_at: new Date().toISOString()
+        });
+        if (error) { msg.textContent = `Error: ${error.message}`; return; }
       }
-
-      const { error } = await sb.from('mindflow_maps').upsert({
-        id: currentMap.id,
-        title: currentMap.title,
-        data: currentMap,
-        updated_at: new Date().toISOString()
-      });
-
-      msg.textContent = error ? `Error: ${error.message}` : '✅ Mapa sincronizado correctamente en la nube.';
+      msg.textContent = `✅ ${allMaps.length} mapa(s) de la red sincronizados en la nube.`;
     };
 
     document.getElementById('pullCloudBtn').onclick = async () => {
       const sb = getSupabaseClient();
       const msg = document.getElementById('cloudStatusMsg');
       if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
-      msg.textContent = 'Descargando mapas desde Supabase...';
+      msg.textContent = 'Descargando red de mapas desde Supabase...';
       msg.classList.remove('hidden');
 
       const { data, error } = await sb.from('mindflow_maps').select('*');
@@ -995,11 +1367,11 @@ on conflict do nothing;</pre>
       allMaps = await dbGetAll('maps');
       if (allMaps.length > 0) await loadMap(allMaps[0].id);
       updateStorageStats();
-      msg.textContent = `✅ ${(data || []).length} mapa(s) sincronizados desde la nube.`;
+      msg.textContent = `✅ ${(data || []).length} mapa(s) descargados desde la nube.`;
     };
 
     // ==========================================
-    // 10. EVENT LISTENERS & INITIALIZATION
+    // 12. EVENT LISTENERS & INITIALIZATION
     // ==========================================
     canvasViewport.addEventListener('pointerdown', (e) => {
       if (e.target === canvasViewport || e.target === canvasWorld || e.target === connectionsLayer) {
@@ -1046,7 +1418,7 @@ on conflict do nothing;</pre>
     };
 
     document.getElementById('newMapBtn').onclick = async () => {
-      const m = createDefaultMap(`Mapa Mental #${allMaps.length + 1}`);
+      const m = createDefaultMap(`Mapa Raíz #${allMaps.length + 1}`);
       await dbPut('maps', m);
       allMaps.push(m);
       await loadMap(m.id);
@@ -1135,16 +1507,28 @@ on conflict do nothing;</pre>
       renderCanvas();
     };
 
-    document.getElementById('addTaskBtn').onclick = () => {
+    const addRootTaskAction = () => {
       const n = currentMap.nodes[selectedNodeId];
       const inp = document.getElementById('newTaskInput');
       if (!n || !inp.value.trim()) return;
       n.tasks = n.tasks || [];
-      n.tasks.push({ id: 't_' + Date.now(), text: inp.value.trim(), done: false });
+      n.tasks.push({
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        text: inp.value.trim(),
+        done: false,
+        collapsed: false,
+        linkedMapId: null,
+        subtasks: []
+      });
       inp.value = '';
       scheduleSave();
       renderNodeTasks(n);
       renderCanvas();
+    };
+
+    document.getElementById('addTaskBtn').onclick = addRootTaskAction;
+    document.getElementById('newTaskInput').onkeydown = (e) => {
+      if (e.key === 'Enter') { e.preventDefault(); addRootTaskAction(); }
     };
 
     document.getElementById('deleteNodeBtn').onclick = () => {

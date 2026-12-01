@@ -1,7 +1,7 @@
 {
-  "name": "MindFlow Studio — Mapas Mentales",
+  "name": "MindFlow Studio — Red Neural de Mapas",
   "short_name": "MindFlow",
-  "description": "Aplicación profesional de mapas mentales con almacenamiento IndexedDB, adjuntos binarios y sincronización híbrida.",
+  "description": "Aplicación PWA de mapas mentales fractales con subtareas multinivel, almacenamiento IndexedDB y sincronización híbrida.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",
