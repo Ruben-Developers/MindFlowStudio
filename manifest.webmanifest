@@ -1,7 +1,7 @@
 {
-  "name": "MindFlow Studio — Red Neural de Mapas",
+  "name": "MindFlow Studio — Red Neural & Kanban",
   "short_name": "MindFlow",
-  "description": "Aplicación PWA de mapas mentales fractales con subtareas multinivel, almacenamiento IndexedDB y sincronización híbrida.",
+  "description": "Mapas mentales fractales, Kanban unificado, planificación y ejecución autocontenida.",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#0b1120",

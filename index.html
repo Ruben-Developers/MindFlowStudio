@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MindFlow Studio — Red Neural de Mapas Mentales</title>
+  <title>MindFlow Studio v3 — Red Neural, Kanban & Planificador</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -16,7 +16,8 @@
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
     * { box-sizing: border-box; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; }
-    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1120; color: #f8fafc; touch-action: none; }
+    body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #0b1120; color: #f8fafc; }
+    .canvas-touch { touch-action: none; }
     .canvas-grid {
       background-color: #0b1120;
       background-image: radial-gradient(rgba(148, 163, 184, 0.16) 1.25px, transparent 1.25px);
@@ -30,220 +31,589 @@
     .node-selected {
       box-shadow: 0 0 0 2px #38bdf8, 0 16px 32px -8px rgba(56, 189, 248, 0.35) !important;
     }
+    .kanban-col-dragover {
+      background-color: rgba(56, 189, 248, 0.08) !important;
+      border-color: rgba(56, 189, 248, 0.55) !important;
+    }
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    /* Print Studio Styles */
+    #printArea { display: none; }
+    @media print {
+      @page { margin: 14mm; }
+      body, html {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        overflow: visible !important;
+        height: auto !important;
+        width: auto !important;
+      }
+      #appShell, #taskEditorModal, #cloudModal, #previewModal, #printModal, #digestModal {
+        display: none !important;
+      }
+      #printArea {
+        display: block !important;
+        background: #ffffff !important;
+        color: #0f172a !important;
+        width: 100% !important;
+      }
+      .print-break-inside-avoid { break-inside: avoid; page-break-inside: avoid; }
+    }
   </style>
 </head>
-<body class="flex flex-col h-screen w-screen overflow-hidden select-none">
+<body class="h-screen w-screen overflow-hidden">
 
-  <!-- Top Header Bar -->
-  <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 flex items-center justify-between z-30 shrink-0 backdrop-blur">
-    <div class="flex items-center gap-2 min-w-0">
-      <button id="toggleSidebarBtn" title="Biblioteca Jerárquica de Mapas" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition shrink-0">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
-      </button>
+  <!-- MAIN APPLICATION SHELL -->
+  <div id="appShell" class="flex flex-col h-screen w-screen overflow-hidden select-none">
+
+    <!-- Top Header Bar -->
+    <header class="h-14 bg-slate-900/95 border-b border-slate-800 px-3 flex items-center justify-between z-30 shrink-0 backdrop-blur gap-2">
       <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
-          <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm md:text-base text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[150px] md:max-w-[240px] truncate" />
-            <span id="saveStatusBadge" class="hidden sm:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado
-            </span>
+        <button id="toggleSidebarBtn" title="Biblioteca Jerárquica de Mapas" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 hover:text-white transition shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
+            <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
           </div>
+          <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm md:text-base text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[120px] sm:max-w-[200px] truncate" />
+          <span id="saveStatusBadge" class="hidden xl:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado
+          </span>
         </div>
       </div>
-    </div>
 
-    <!-- Action Controls -->
-    <div class="flex items-center gap-1.5 md:gap-2 shrink-0">
-      <button id="installAppBtn" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg shadow-sky-500/25 transition">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5 5-5M12 15V3"/></svg>
-        <span>Instalar App</span>
-      </button>
-
-      <button id="autoLayoutBtn" title="Organizar árbol automáticamente" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-        <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM9 18h6v3H9v-3zM7 12v3h10v-3"/></svg>
-        <span class="hidden md:inline">Organizar</span>
-      </button>
-
-      <button id="cloudSyncBtn" title="Sincronizar con Supabase Cloud" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-        <svg id="cloudIcon" class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
-        <span class="hidden sm:inline">Nube</span>
-      </button>
-
-      <button id="exportZipBtn" title="Exportar paquete .mindflow (red completa descendiente)" class="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-        <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-        <span class="hidden lg:inline">Exportar Red</span>
-      </button>
-
-      <label title="Importar archivo .mindflow o .json" class="cursor-pointer flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
-        <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
-        <span class="hidden lg:inline">Importar</span>
-        <input id="importFileInput" type="file" accept=".mindflow,.zip,.json" class="hidden" />
-      </label>
-    </div>
-  </header>
-
-  <!-- Neural Breadcrumb Navigation Bar (Shown when inside a child map or network) -->
-  <div id="breadcrumbBar" class="h-9 bg-slate-950/90 border-b border-slate-800/90 px-3 flex items-center justify-between text-xs z-20 shrink-0 hidden">
-    <div id="breadcrumbTrail" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-1"></div>
-    <button id="backToParentMapBtn" class="ml-2 px-2.5 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 text-[11px] font-medium shrink-0 transition">
-      ← Volver al Mapa Padre
-    </button>
-  </div>
-
-  <!-- Main Workspace -->
-  <div class="flex-1 flex relative overflow-hidden">
-
-    <!-- Left Sidebar: Hierarchical Multi-Map Library (IndexedDB) -->
-    <aside id="mapsSidebar" class="w-72 bg-slate-900/95 border-r border-slate-800 flex flex-col z-20 shrink-0 transition-all duration-200">
-      <div class="p-3 border-b border-slate-800 flex items-center justify-between">
-        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Red de Mapas</span>
-        <button id="newMapBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium flex items-center gap-1 transition">
-          <span>+ Nuevo Raíz</span>
+      <!-- Primary Workspace Switcher: Mind Map vs Kanban & Planner -->
+      <div class="flex items-center bg-slate-950/80 border border-slate-800 rounded-xl p-1 shrink-0">
+        <button id="modeMapBtn" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white transition flex items-center gap-1.5">
+          <span>🗺️</span><span class="hidden sm:inline">Mapa Mental</span>
+        </button>
+        <button id="modeKanbanBtn" class="px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+          <span>📋</span><span class="hidden sm:inline">Kanban & Agenda</span>
         </button>
       </div>
-      <div class="p-2.5 border-b border-slate-800">
-        <input id="searchMapsInput" type="text" placeholder="Buscar en toda la red..." class="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
-      </div>
-      <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
-      <div class="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
-        <span>Almacenamiento local:</span>
-        <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
-      </div>
-    </aside>
 
-    <!-- Infinite Canvas -->
-    <main id="canvasViewport" class="flex-1 relative overflow-hidden canvas-grid cursor-grab active:cursor-grabbing">
-      <div id="canvasWorld" class="absolute top-0 left-0 origin-top-left" style="transform: translate(0px, 0px) scale(1);">
-        <svg id="connectionsLayer" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1"></svg>
-        <div id="nodesLayer" class="relative"></div>
-      </div>
+      <!-- Action Controls -->
+      <div class="flex items-center gap-1 md:gap-1.5 shrink-0">
+        <button id="installAppBtn" class="hidden items-center gap-1 px-2.5 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-semibold shadow-lg transition">
+          <span>⬇</span><span class="hidden md:inline">Instalar</span>
+        </button>
 
-      <!-- Bottom Floating Zoom & Quick Controls -->
-      <div class="absolute bottom-4 left-4 flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur z-10">
-        <button id="zoomOutBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">−</button>
-        <span id="zoomLevelLabel" class="text-xs font-mono text-slate-300 w-12 text-center">100%</span>
-        <button id="zoomInBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">+</button>
-        <div class="w-px h-4 bg-slate-700 mx-1"></div>
-        <button id="centerViewBtn" class="px-2 py-1 hover:bg-slate-800 rounded-lg text-xs text-slate-300">Centrar</button>
-        <button id="addChildQuickBtn" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white ml-1">+ Nodo</button>
-      </div>
-    </main>
+        <button id="dailyDigestBtn" title="Resumen Diario y Notificaciones" class="relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
+          <span>🔔</span>
+          <span class="hidden lg:inline">Hoy</span>
+          <span id="todayCountBadge" class="px-1.5 py-0.2 rounded-full bg-amber-500 text-slate-950 text-[10px] font-bold">0</span>
+        </button>
 
-    <!-- Right Inspector Panel -->
-    <aside id="inspectorPanel" class="w-80 md:w-[410px] bg-slate-900/95 border-l border-slate-800 flex flex-col z-20 shrink-0 hidden">
-      <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2">
-          <span id="inspectorBadge" class="text-lg">💡</span>
-          <h2 class="text-sm font-semibold text-white">Inspector de Nodo</h2>
+        <button id="printStudioBtn" title="Imprimir Mapa o Tareas por Categoría" class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <span>🖨️</span><span class="hidden xl:inline">Imprimir</span>
+        </button>
+
+        <button id="autoLayoutBtn" title="Organizar árbol automáticamente" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h6v6H4V6zm10 0h6v6h-6V6zM9 18h6v3H9v-3zM7 12v3h10v-3"/></svg>
+        </button>
+
+        <button id="cloudSyncBtn" title="Sincronizar con Supabase Cloud" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 15a4 4 0 004 4h9a5 5 0 10-.1-9.999 5.002 5.002 0 10-9.78 2.096A4.001 4.001 0 003 15z"/></svg>
+        </button>
+
+        <button id="exportZipBtn" title="Exportar Red (.mindflow)" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+        </button>
+
+        <label title="Importar .mindflow o .json" class="cursor-pointer flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium border border-slate-700 transition">
+          <svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <input id="importFileInput" type="file" accept=".mindflow,.zip,.json" class="hidden" />
+        </label>
+      </div>
+    </header>
+
+    <!-- Neural Breadcrumb Navigation Bar -->
+    <div id="breadcrumbBar" class="h-9 bg-slate-950/90 border-b border-slate-800/90 px-3 flex items-center justify-between text-xs z-20 shrink-0 hidden">
+      <div id="breadcrumbTrail" class="flex items-center gap-1.5 overflow-x-auto whitespace-nowrap py-1"></div>
+      <button id="backToParentMapBtn" class="ml-2 px-2.5 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600/50 text-indigo-300 border border-indigo-500/40 text-[11px] font-medium shrink-0 transition">
+        ← Volver al Mapa Padre
+      </button>
+    </div>
+
+    <!-- MAIN BODY -->
+    <div class="flex-1 flex relative overflow-hidden">
+
+      <!-- Left Sidebar: Hierarchical Multi-Map Library -->
+      <aside id="mapsSidebar" class="w-64 md:w-72 bg-slate-900/95 border-r border-slate-800 flex flex-col z-20 shrink-0 transition-all duration-200">
+        <div class="p-3 border-b border-slate-800 flex items-center justify-between">
+          <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Red de Mapas</span>
+          <button id="newMapBtn" class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-medium transition">+ Nuevo Raíz</button>
         </div>
-        <div class="flex items-center gap-1">
-          <button id="deleteNodeBtn" title="Eliminar nodo" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 transition">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
-          </button>
-          <button id="closeInspectorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+        <div class="p-2.5 border-b border-slate-800">
+          <input id="searchMapsInput" type="text" placeholder="Buscar en toda la red..." class="w-full bg-slate-800/80 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-500" />
         </div>
-      </div>
+        <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
+        <div class="p-3 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
+          <span>Local IndexedDB:</span>
+          <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
+        </div>
+      </aside>
 
-      <!-- Inspector Tabs -->
-      <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-medium bg-slate-950/40">
-        <button data-tab="general" class="inspector-tab py-2.5 text-sky-400 border-b-2 border-sky-400">General</button>
-        <button data-tab="media" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Docs & Media</button>
-        <button data-tab="tasks" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Tareas & Submapas</button>
-      </div>
-
-      <!-- Tab Content -->
-      <div class="flex-1 overflow-y-auto p-4 space-y-4">
-        <!-- GENERAL TAB -->
-        <div id="tab-general" class="space-y-4">
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Título del nodo</label>
-            <input id="nodeTitleInput" type="text" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+      <!-- VIEW 1: MIND MAP INFINITE CANVAS + INSPECTOR -->
+      <div id="mapWorkspaceView" class="flex-1 flex relative overflow-hidden">
+        <main id="canvasViewport" class="flex-1 relative overflow-hidden canvas-grid canvas-touch cursor-grab active:cursor-grabbing">
+          <div id="canvasWorld" class="absolute top-0 left-0 origin-top-left" style="transform: translate(0px, 0px) scale(1);">
+            <svg id="connectionsLayer" class="absolute top-0 left-0 overflow-visible pointer-events-none" width="1" height="1"></svg>
+            <div id="nodesLayer" class="relative"></div>
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
-            <div>
-              <label class="block text-xs font-medium text-slate-400 mb-1">Icono / Emoji</label>
-              <div class="flex gap-1 flex-wrap" id="emojiPicker">
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">💡</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🚀</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📄</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🎯</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">⚡</button>
-                <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🧠</button>
+          <!-- Bottom Floating Zoom & Quick Controls -->
+          <div class="absolute bottom-4 left-4 flex items-center gap-1.5 bg-slate-900/90 border border-slate-800 px-2.5 py-1.5 rounded-xl shadow-xl backdrop-blur z-10">
+            <button id="zoomOutBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">−</button>
+            <span id="zoomLevelLabel" class="text-xs font-mono text-slate-300 w-12 text-center">100%</span>
+            <button id="zoomInBtn" class="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 text-xs font-bold">+</button>
+            <div class="w-px h-4 bg-slate-700 mx-1"></div>
+            <button id="centerViewBtn" class="px-2 py-1 hover:bg-slate-800 rounded-lg text-xs text-slate-300">Centrar</button>
+            <button id="addChildQuickBtn" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white ml-1">+ Nodo</button>
+          </div>
+        </main>
+
+        <!-- Right Inspector Panel -->
+        <aside id="inspectorPanel" class="w-80 md:w-[410px] bg-slate-900/95 border-l border-slate-800 flex flex-col z-20 shrink-0 hidden">
+          <div class="p-3.5 border-b border-slate-800 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span id="inspectorBadge" class="text-lg">💡</span>
+              <h2 class="text-sm font-semibold text-white">Inspector de Nodo</h2>
+            </div>
+            <div class="flex items-center gap-1">
+              <button id="deleteNodeBtn" title="Eliminar nodo" class="p-1.5 rounded-lg hover:bg-rose-500/20 text-rose-400 transition">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+              </button>
+              <button id="closeInspectorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 border-b border-slate-800 text-xs font-medium bg-slate-950/40">
+            <button data-tab="general" class="inspector-tab py-2.5 text-sky-400 border-b-2 border-sky-400">General</button>
+            <button data-tab="media" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Docs & Media</button>
+            <button data-tab="tasks" class="inspector-tab py-2.5 text-slate-400 hover:text-slate-200">Tareas & Flujo</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto p-4 space-y-4">
+            <!-- GENERAL TAB -->
+            <div id="tab-general" class="space-y-4">
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Título del nodo</label>
+                <input id="nodeTitleInput" type="text" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Icono / Emoji</label>
+                  <div class="flex gap-1 flex-wrap" id="emojiPicker">
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">💡</button>
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🚀</button>
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">📄</button>
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🎯</button>
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">⚡</button>
+                    <button type="button" class="emoji-opt p-1.5 bg-slate-800 hover:bg-slate-700 rounded text-sm">🧠</button>
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-medium text-slate-400 mb-1">Color de acento</label>
+                  <div class="flex gap-1.5 flex-wrap" id="colorPicker">
+                    <button type="button" data-color="#38bdf8" class="color-opt w-6 h-6 rounded-full bg-sky-400 border-2 border-white"></button>
+                    <button type="button" data-color="#818cf8" class="color-opt w-6 h-6 rounded-full bg-indigo-400"></button>
+                    <button type="button" data-color="#34d399" class="color-opt w-6 h-6 rounded-full bg-emerald-400"></button>
+                    <button type="button" data-color="#fbbf24" class="color-opt w-6 h-6 rounded-full bg-amber-400"></button>
+                    <button type="button" data-color="#f472b6" class="color-opt w-6 h-6 rounded-full bg-pink-400"></button>
+                    <button type="button" data-color="#fb7185" class="color-opt w-6 h-6 rounded-full bg-rose-400"></button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Notas y Documento Enriquecido</label>
+                <textarea id="nodeNotesInput" rows="6" placeholder="Escribe ideas detalladas, especificaciones o documentación..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-xs leading-relaxed text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+              </div>
+
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">Enlaces Web del Nodo</label>
+                <div class="flex gap-1.5 mb-2">
+                  <input id="newLinkInput" type="url" placeholder="https://..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+                  <button id="addLinkBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">Añadir</button>
+                </div>
+                <div id="nodeLinksList" class="space-y-1.5"></div>
               </div>
             </div>
+
+            <!-- MEDIA & DOCS TAB -->
+            <div id="tab-media" class="space-y-4 hidden">
+              <div class="p-3.5 border border-dashed border-slate-700 rounded-xl bg-slate-800/40 text-center space-y-2">
+                <p class="text-xs text-slate-300 font-medium">Adjuntar Imágenes o Documentos al Nodo</p>
+                <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium cursor-pointer transition">
+                  <span>Seleccionar Archivos</span>
+                  <input id="assetUploadInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.csv" class="hidden" />
+                </label>
+              </div>
+              <div>
+                <label class="block text-xs font-medium text-slate-400 mb-1">O pegar URL de imagen externa</label>
+                <div class="flex gap-1.5">
+                  <input id="imageUrlInput" type="url" placeholder="https://ejemplo.com/imagen.png" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                  <button id="addImageUrlBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs text-white">Usar</button>
+                </div>
+              </div>
+              <div id="nodeAssetsList" class="space-y-2.5"></div>
+            </div>
+
+            <!-- TASKS & SUB-MAPS TAB -->
+            <div id="tab-tasks" class="space-y-3 hidden">
+              <div class="flex items-center justify-between gap-2">
+                <button id="createRichTaskBtn" class="flex-1 py-2 px-3 rounded-xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-semibold shadow transition flex items-center justify-center gap-1.5">
+                  <span>+ Crear Tarea Completa (Ficha & Kanban)</span>
+                </button>
+              </div>
+              <div class="flex gap-1.5">
+                <input id="newTaskInput" type="text" placeholder="O añadir tarea rápida..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
+                <button id="addTaskBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs font-medium text-white">+</button>
+              </div>
+              <div id="nodeTasksList" class="space-y-1.5"></div>
+            </div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- VIEW 2: UNIFIED KANBAN & PLANNER WORKSPACE -->
+      <div id="kanbanWorkspaceView" class="flex-1 flex flex-col bg-slate-950 overflow-hidden hidden">
+        <!-- Kanban Toolbar -->
+        <div class="p-3 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shrink-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <!-- Sub-view Switcher: Kanban Board vs Planner -->
+            <div class="flex bg-slate-950 border border-slate-800 rounded-lg p-0.5 text-xs">
+              <button id="subViewKanbanBtn" class="px-3 py-1 rounded-md bg-indigo-600 text-white font-medium">📋 Tablero Kanban</button>
+              <button id="subViewPlannerBtn" class="px-3 py-1 rounded-md text-slate-400 hover:text-white font-medium">📅 Planificador (Día/Sem/Mes)</button>
+            </div>
+
+            <!-- Scope Filter (Default: Whole Network per User Choice 1) -->
+            <select id="kanbanScopeFilter" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="all" selected>🌐 Toda la Red de Mapas</option>
+              <option value="current">🗺️ Solo Mapa Activo</option>
+            </select>
+
+            <!-- Category Filter -->
+            <select id="kanbanCategoryFilter" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500">
+              <option value="all">Todas las Categorías</option>
+              <option value="urgent">🔴 Urgente</option>
+              <option value="important">🟠 Importante</option>
+              <option value="priority">🟣 Prioritaria</option>
+              <option value="normal">⚪ Normal</option>
+            </select>
+
+            <input id="kanbanSearchInput" type="text" placeholder="Buscar tarea, contacto..." class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400 w-44 focus:outline-none focus:border-sky-500" />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="kanbanNewTaskBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition flex items-center gap-1">
+              <span>+ Nueva Tarea</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW A: 3-COLUMN KANBAN BOARD -->
+        <div id="kanbanBoardContainer" class="flex-1 overflow-x-auto overflow-y-hidden p-4 grid grid-cols-1 md:grid-cols-3 gap-4 min-h-0">
+          <!-- Column: PENDIENTE -->
+          <div data-col-status="pending" class="kanban-col flex flex-col bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden min-h-0">
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Pendiente</h3>
+              </div>
+              <span id="count-pending" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-mono">0</span>
+            </div>
+            <div id="col-pending" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+          </div>
+
+          <!-- Column: EN PROCESO -->
+          <div data-col-status="in_progress" class="kanban-col flex flex-col bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden min-h-0">
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-sky-400"></span>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">En Proceso</h3>
+              </div>
+              <span id="count-in_progress" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-mono">0</span>
+            </div>
+            <div id="col-in_progress" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+          </div>
+
+          <!-- Column: FINALIZADAS -->
+          <div data-col-status="done" class="kanban-col flex flex-col bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden min-h-0">
+            <div class="p-3 border-b border-slate-800 flex items-center justify-between bg-slate-900">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">Finalizadas</h3>
+              </div>
+              <span id="count-done" class="px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 text-[11px] font-mono">0</span>
+            </div>
+            <div id="col-done" class="flex-1 overflow-y-auto p-3 space-y-2.5"></div>
+          </div>
+        </div>
+
+        <!-- SUB-VIEW B: PLANNER (DAY / WEEK / MONTH) -->
+        <div id="plannerContainer" class="flex-1 flex flex-col overflow-hidden hidden p-4 gap-3">
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl p-2.5">
+            <div class="flex items-center gap-1.5">
+              <button data-plan-range="day" class="plan-range-btn px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold">Hoy y Mañana</button>
+              <button data-plan-range="week" class="plan-range-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">Próxima Semana (7 días)</button>
+              <button data-plan-range="month" class="plan-range-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold">Vista del Mes</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="exportPeriodIcsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">
+                📅 Exportar Periodo (.ics)
+              </button>
+            </div>
+          </div>
+          <div id="plannerGrid" class="flex-1 overflow-y-auto grid grid-cols-1 lg:grid-cols-4 gap-4 min-h-0"></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: RICH TASK EXECUTION PAGE (Self-Contained Cockpit)  -->
+  <!-- ========================================================= -->
+  <div id="taskEditorModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-2 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+      <!-- Modal Header -->
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60 shrink-0">
+        <div class="flex items-center gap-2 min-w-0">
+          <span id="teFlowBadge" class="px-2 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-500/40 text-xs font-bold shrink-0">Urgente #1</span>
+          <span id="teOriginLabel" class="text-xs text-slate-400 truncate">Origen: Mapa Principal › Nodo</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="tePromoteMapBtn" class="px-2.5 py-1 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">🧠 Mapa Hijo</button>
+          <button id="teDeleteBtn" class="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 text-rose-400 text-xs font-medium transition">Eliminar</button>
+          <button id="closeTaskEditorBtn" class="p-1.5 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white">✕</button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="flex-1 overflow-y-auto p-4 sm:p-5 space-y-5">
+        <!-- Title + Primary Controls -->
+        <div class="space-y-3">
+          <input id="teTitleInput" type="text" placeholder="Título de la tarea o acción..." class="w-full bg-slate-800/80 border border-slate-700 rounded-xl px-3.5 py-2.5 text-base font-semibold text-white focus:outline-none focus:border-sky-500" />
+
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
             <div>
-              <label class="block text-xs font-medium text-slate-400 mb-1">Color de acento</label>
-              <div class="flex gap-1.5 flex-wrap" id="colorPicker">
-                <button type="button" data-color="#38bdf8" class="color-opt w-6 h-6 rounded-full bg-sky-400 border-2 border-white"></button>
-                <button type="button" data-color="#818cf8" class="color-opt w-6 h-6 rounded-full bg-indigo-400"></button>
-                <button type="button" data-color="#34d399" class="color-opt w-6 h-6 rounded-full bg-emerald-400"></button>
-                <button type="button" data-color="#fbbf24" class="color-opt w-6 h-6 rounded-full bg-amber-400"></button>
-                <button type="button" data-color="#f472b6" class="color-opt w-6 h-6 rounded-full bg-pink-400"></button>
-                <button type="button" data-color="#fb7185" class="color-opt w-6 h-6 rounded-full bg-rose-400"></button>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Estado Kanban</label>
+              <select id="teStatusSelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="pending">🟡 Pendiente</option>
+                <option value="in_progress">🔵 En Proceso</option>
+                <option value="done">🟢 Finalizada</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Categoría de Flujo</label>
+              <select id="teCategorySelect" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white">
+                <option value="urgent">🔴 Urgente</option>
+                <option value="important">🟠 Importante</option>
+                <option value="priority">🟣 Prioritaria</option>
+                <option value="normal">⚪ Normal</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Fecha Planificada</label>
+              <input id="teDateInput" type="date" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Hora</label>
+                <input id="teTimeInput" type="time" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-400 mb-1">Min.</label>
+                <input id="teDurationInput" type="number" min="10" step="15" value="60" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
               </div>
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Notas y Documento Enriquecido</label>
-            <textarea id="nodeNotesInput" rows="6" placeholder="Escribe ideas detalladas, especificaciones o documentación..." class="w-full bg-slate-800 border border-slate-700 rounded-lg p-3 text-xs leading-relaxed text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
-          </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">Enlaces Web</label>
-            <div class="flex gap-1.5 mb-2">
-              <input id="newLinkInput" type="url" placeholder="https://..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
-              <button id="addLinkBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">Añadir</button>
+          <!-- Calendar 1-Click Actions -->
+          <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-950/70 border border-slate-800">
+            <span class="text-xs text-slate-400">📆 Agendar esta tarea en tu calendario externo:</span>
+            <div class="flex items-center gap-2">
+              <button id="teGoogleCalBtn" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">
+                Google Calendar (1 clic)
+              </button>
+              <button id="teDownloadIcsBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600/20 hover:bg-emerald-600/35 text-emerald-300 border border-emerald-500/40 text-xs font-semibold transition">
+                Descargar .ICS (Android/Outlook)
+              </button>
             </div>
-            <div id="nodeLinksList" class="space-y-1.5"></div>
           </div>
         </div>
 
-        <!-- MEDIA & DOCS TAB -->
-        <div id="tab-media" class="space-y-4 hidden">
-          <div class="p-3.5 border border-dashed border-slate-700 rounded-xl bg-slate-800/40 text-center space-y-2">
-            <p class="text-xs text-slate-300 font-medium">Adjuntar Imágenes o Documentos</p>
-            <p class="text-[11px] text-slate-400">Se almacenan como binarios reales (Blob) en IndexedDB.</p>
-            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-sky-600 hover:bg-sky-500 text-white rounded-lg text-xs font-medium cursor-pointer transition">
-              <span>Seleccionar Archivos</span>
-              <input id="assetUploadInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.csv" class="hidden" />
+        <!-- Execution Notes -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Instrucciones / Notas de Ejecución</label>
+          <textarea id="teDescInput" rows="3" placeholder="Detalles, guion de llamada, pasos clave para ejecutar sin buscar en otro sitio..." class="w-full bg-slate-800/70 border border-slate-700 rounded-xl p-3 text-xs text-slate-100 focus:outline-none focus:border-sky-500"></textarea>
+        </div>
+
+        <!-- Two-Column Self-Contained Resources Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Contacts Directory for this Task -->
+          <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <h4 class="text-xs font-bold text-sky-400 uppercase tracking-wider">👤 Contactos Vinculados</h4>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5">
+              <input id="teContactName" type="text" placeholder="Nombre *" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+              <input id="teContactRole" type="text" placeholder="Rol / Empresa" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+              <input id="teContactPhone" type="tel" placeholder="Teléfono (+34...)" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+              <input id="teContactEmail" type="email" placeholder="Correo electrónico" class="bg-slate-800 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white" />
+            </div>
+            <button id="teAddContactBtn" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-sky-600 text-xs font-medium text-white transition">+ Añadir Contacto</button>
+            <div id="teContactsList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+
+          <!-- Websites & Links for this Task -->
+          <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2.5">
+            <h4 class="text-xs font-bold text-indigo-400 uppercase tracking-wider">🔗 Sitios Web & Recursos</h4>
+            <div class="space-y-1.5">
+              <input id="teLinkTitle" type="text" placeholder="Nombre del recurso (ej. Portal Proveedor)" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+              <div class="flex gap-1.5">
+                <input id="teLinkUrl" type="url" placeholder="https://..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                <button id="teAddLinkBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-indigo-600 text-xs font-medium text-white transition">Añadir</button>
+              </div>
+            </div>
+            <div id="teLinksList" class="space-y-1.5 max-h-40 overflow-y-auto"></div>
+          </div>
+        </div>
+
+        <!-- Task-Specific Images & Documents (IndexedDB Blobs) -->
+        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-3">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <h4 class="text-xs font-bold text-emerald-400 uppercase tracking-wider">📎 Imágenes y Documentos de esta Tarea</h4>
+            <label class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold cursor-pointer transition">
+              <span>+ Adjuntar Archivo / Imagen</span>
+              <input id="teAssetUploadInput" type="file" multiple accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.txt,.md,.csv" class="hidden" />
             </label>
           </div>
-
-          <div>
-            <label class="block text-xs font-medium text-slate-400 mb-1">O pegar URL de imagen externa</label>
-            <div class="flex gap-1.5">
-              <input id="imageUrlInput" type="url" placeholder="https://ejemplo.com/imagen.png" class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
-              <button id="addImageUrlBtn" class="px-3 py-1.5 bg-slate-700 hover:bg-slate-600 rounded-lg text-xs text-white">Usar</button>
-            </div>
-          </div>
-
-          <div id="nodeAssetsList" class="space-y-2.5"></div>
+          <div id="teAssetsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
         </div>
 
-        <!-- TASKS & SUB-MAPS TAB -->
-        <div id="tab-tasks" class="space-y-3 hidden">
-          <div class="p-2.5 rounded-xl bg-indigo-950/40 border border-indigo-500/30 text-[11px] text-indigo-200 leading-relaxed">
-            Crea subtareas en múltiples niveles o pulsa <span class="inline-flex items-center px-1.5 py-0.5 rounded bg-indigo-600 text-white font-semibold">🧠 Mapa Hijo</span> para convertir cualquier tarea (y sus subtareas) en un nuevo Mapa Mental conectado.
-          </div>
-
+        <!-- Direct Subtasks inside Modal -->
+        <div class="p-3.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-2.5">
+          <h4 class="text-xs font-bold text-amber-400 uppercase tracking-wider">↳ Subtareas de esta Tarea</h4>
           <div class="flex gap-1.5">
-            <input id="newTaskInput" type="text" placeholder="Nueva tarea principal..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-sky-500" />
-            <button id="addTaskBtn" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-500 rounded-lg text-xs font-medium text-white">+ Tarea</button>
+            <input id="teNewSubtaskInput" type="text" placeholder="Añadir subtarea..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+            <button id="teAddSubtaskBtn" class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-xs font-semibold text-white">+ Subtarea</button>
           </div>
-
-          <div id="nodeTasksList" class="space-y-1.5"></div>
+          <div id="teSubtasksList" class="space-y-1.5"></div>
         </div>
       </div>
-    </aside>
+
+      <!-- Modal Footer -->
+      <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/70 flex items-center justify-between shrink-0">
+        <span class="text-[11px] text-slate-400">Todos los cambios se guardan en tiempo real en IndexedDB.</span>
+        <button id="teDoneBtn" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold transition">Listo / Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: DAILY DIGEST & NOTIFICATIONS (Choice 3: Option B)  -->
+  <!-- ========================================================= -->
+  <div id="digestModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[88vh] flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🔔</span>
+          <div>
+            <h3 class="text-sm font-bold text-white">Resumen Diario & Notificaciones</h3>
+            <p id="digestDateSubtitle" class="text-[11px] text-slate-400"></p>
+          </div>
+        </div>
+        <button id="closeDigestModalBtn" class="p-1.5 text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="p-4 border-b border-slate-800 bg-slate-950/40 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button id="enableNotifBtn" class="px-3 py-1.5 rounded-lg bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">
+            🔔 Activar / Probar Notificación Local
+          </button>
+          <span id="notifStatusLabel" class="text-[11px] text-slate-400"></span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="shareDigestEmailBtn" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition">✉️ Enviar por Email</button>
+          <button id="shareDigestWaBtn" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition">💬 WhatsApp</button>
+          <button id="downloadTodayIcsBtn" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs font-semibold transition">📅 .ICS Hoy</button>
+        </div>
+      </div>
+
+      <div id="digestTasksList" class="flex-1 overflow-y-auto p-4 space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: SELECTIVE PRINT STUDIO (Requirement 4)             -->
+  <!-- ========================================================= -->
+  <div id="printModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-lg">🖨️</span>
+          <h3 class="font-semibold text-base text-white">Estudio de Impresión Selectiva</h3>
+        </div>
+        <button id="closePrintModalBtn" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs">
+        <div>
+          <label class="block text-slate-400 font-medium mb-1.5">¿Qué deseas imprimir o guardar como PDF?</label>
+          <div class="grid grid-cols-1 gap-2">
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer">
+              <input type="radio" name="printMode" value="tasks" checked class="accent-sky-500" />
+              <div>
+                <p class="font-semibold text-white">Tareas por Categorías y Orden de Flujo</p>
+                <p class="text-[11px] text-slate-400">Lista ejecutiva numerada (#1, #2...) con contactos y enlaces.</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer">
+              <input type="radio" name="printMode" value="map" class="accent-sky-500" />
+              <div>
+                <p class="font-semibold text-white">Mapa Mental Actual (Estructura Jerárquica)</p>
+                <p class="text-[11px] text-slate-400">Imprime todos los nodos, notas y ramas del mapa activo en formato limpio.</p>
+              </div>
+            </label>
+            <label class="flex items-center gap-2 p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer">
+              <input type="radio" name="printMode" value="planner" class="accent-sky-500" />
+              <div>
+                <p class="font-semibold text-white">Hoja de Planificación (Próximos 7 Días)</p>
+                <p class="text-[11px] text-slate-400">Agenda ordenada por fecha y hora lista para escritorio.</p>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div id="printTaskFiltersBox" class="p-3 rounded-xl bg-slate-950/70 border border-slate-800 space-y-2.5">
+          <p class="font-semibold text-slate-300">Filtros para reporte de tareas:</p>
+          <div class="flex flex-wrap gap-3">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="print-cat-chk accent-rose-500" value="urgent" checked /> 🔴 Urgente</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="print-cat-chk accent-amber-500" value="important" checked /> 🟠 Importante</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="print-cat-chk accent-indigo-500" value="priority" checked /> 🟣 Prioritaria</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input type="checkbox" class="print-cat-chk accent-slate-400" value="normal" /> ⚪ Normal</label>
+          </div>
+          <div class="flex flex-wrap gap-4 pt-1 border-t border-slate-800">
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="printIncludeDone" type="checkbox" class="accent-emerald-500" /> Incluir Finalizadas</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="printIncludeResources" type="checkbox" checked class="accent-sky-500" /> Incluir Contactos y Enlaces</label>
+            <label class="flex items-center gap-1.5 cursor-pointer"><input id="printScopeAll" type="checkbox" checked class="accent-sky-500" /> Toda la Red de Mapas</label>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-800">
+        <button id="cancelPrintBtn" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white">Cancelar</button>
+        <button id="executePrintBtn" class="px-5 py-2 rounded-lg bg-sky-600 hover:bg-sky-500 text-xs font-semibold text-white">🖨️ Imprimir / Guardar PDF</button>
+      </div>
+    </div>
   </div>
 
   <!-- Supabase Cloud Sync Modal -->
@@ -256,11 +626,6 @@
         </div>
         <button id="closeCloudModalBtn" class="text-slate-400 hover:text-white">✕</button>
       </div>
-
-      <p class="text-xs text-slate-300 leading-relaxed">
-        Conecta tu proyecto gratuito de <strong>Supabase</strong> para sincronizar toda tu red de mapas y archivos binarios entre Windows, tablet y móvil Android.
-      </p>
-
       <div class="space-y-3">
         <div>
           <label class="block text-xs text-slate-400 mb-1">Supabase Project URL</label>
@@ -271,9 +636,8 @@
           <input id="sbKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
         </div>
       </div>
-
       <details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
-        <summary class="cursor-pointer font-medium text-sky-400">Ver Script SQL para crear tabla y bucket (1 clic)</summary>
+        <summary class="cursor-pointer font-medium text-sky-400">Ver Script SQL (1 clic)</summary>
         <pre class="mt-2 p-2 bg-slate-900 rounded text-[10px] text-slate-300 overflow-x-auto select-all">create table if not exists mindflow_maps (
   id text primary key,
   title text not null,
@@ -284,19 +648,17 @@ insert into storage.buckets (id, name, public)
 values ('mindflow-assets', 'mindflow-assets', true)
 on conflict do nothing;</pre>
       </details>
-
       <div id="cloudStatusMsg" class="text-xs text-emerald-400 hidden"></div>
-
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
-        <button id="saveCloudCfgBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white">Guardar Credenciales</button>
-        <button id="pullCloudBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">⬇ Descargar de Nube</button>
-        <button id="pushCloudBtn" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">⬆ Subir a Nube</button>
+        <button id="saveCloudCfgBtn" class="px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-white">Guardar</button>
+        <button id="pullCloudBtn" class="px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-medium text-white">⬇ Descargar</button>
+        <button id="pushCloudBtn" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-medium text-white">⬆ Subir Red</button>
       </div>
     </div>
   </div>
 
   <!-- Document Preview Modal -->
-  <div id="previewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
+  <div id="previewModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-[60] hidden items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-4xl w-full h-[82vh] flex flex-col overflow-hidden">
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
         <span id="previewTitle" class="text-sm font-semibold text-white truncate">Vista Previa</span>
@@ -309,33 +671,29 @@ on conflict do nothing;</pre>
     </div>
   </div>
 
+  <!-- DEDICATED PRINT OUTPUT CONTAINER -->
+  <div id="printArea"></div>
+
   <script>
     // ==========================================
     // 1. PWA SERVICE WORKER & INSTALL PROMPT
     // ==========================================
     let deferredPrompt = null;
     const installAppBtn = document.getElementById('installAppBtn');
-
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
     }
-
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
       installAppBtn.classList.remove('hidden');
       installAppBtn.classList.add('inline-flex');
     });
-
     installAppBtn.addEventListener('click', async () => {
       if (!deferredPrompt) return;
       deferredPrompt.prompt();
       const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === 'accepted') {
-        installAppBtn.classList.add('hidden');
-      }
+      if (outcome === 'accepted') installAppBtn.classList.add('hidden');
       deferredPrompt = null;
     });
 
@@ -352,18 +710,13 @@ on conflict do nothing;</pre>
         const req = indexedDB.open(DB_NAME, DB_VERSION);
         req.onupgradeneeded = (e) => {
           const database = e.target.result;
-          if (!database.objectStoreNames.contains('maps')) {
-            database.createObjectStore('maps', { keyPath: 'id' });
-          }
-          if (!database.objectStoreNames.contains('assets')) {
-            database.createObjectStore('assets', { keyPath: 'id' });
-          }
+          if (!database.objectStoreNames.contains('maps')) database.createObjectStore('maps', { keyPath: 'id' });
+          if (!database.objectStoreNames.contains('assets')) database.createObjectStore('assets', { keyPath: 'id' });
         };
         req.onsuccess = (e) => { db = e.target.result; resolve(db); };
         req.onerror = (e) => reject(e.target.error);
       });
     }
-
     function dbPut(storeName, value) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readwrite');
@@ -372,7 +725,6 @@ on conflict do nothing;</pre>
         tx.onerror = (e) => reject(e.target.error);
       });
     }
-
     function dbGet(storeName, key) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readonly');
@@ -381,7 +733,6 @@ on conflict do nothing;</pre>
         req.onerror = (e) => reject(e.target.error);
       });
     }
-
     function dbGetAll(storeName) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readonly');
@@ -390,7 +741,6 @@ on conflict do nothing;</pre>
         req.onerror = (e) => reject(e.target.error);
       });
     }
-
     function dbDelete(storeName, key) {
       return new Promise((resolve, reject) => {
         const tx = db.transaction(storeName, 'readwrite');
@@ -399,7 +749,6 @@ on conflict do nothing;</pre>
         tx.onerror = (e) => reject(e.target.error);
       });
     }
-
     async function getAssetObjectURL(assetId) {
       if (objectUrlCache.has(assetId)) return objectUrlCache.get(assetId);
       const record = await dbGet('assets', assetId);
@@ -408,7 +757,6 @@ on conflict do nothing;</pre>
       objectUrlCache.set(assetId, url);
       return url;
     }
-
     async function updateStorageStats() {
       const assets = await dbGetAll('assets');
       const maps = await dbGetAll('maps');
@@ -419,127 +767,164 @@ on conflict do nothing;</pre>
     }
 
     // ==========================================
-    // 3. RECURSIVE TASK & FRACTAL MAP HELPERS
+    // 3. CATEGORY METADATA & TASK NORMALIZATION
     // ==========================================
+    const CATEGORIES = {
+      urgent:    { label: 'Urgente',     icon: '🔴', rank: 1, badgeCls: 'bg-rose-500/20 text-rose-300 border-rose-500/40', printColor: '#be123c' },
+      important: { label: 'Importante',  icon: '🟠', rank: 2, badgeCls: 'bg-amber-500/20 text-amber-300 border-amber-500/40', printColor: '#b45309' },
+      priority:  { label: 'Prioritaria', icon: '🟣', rank: 3, badgeCls: 'bg-indigo-500/20 text-indigo-300 border-indigo-500/40', printColor: '#4338ca' },
+      normal:    { label: 'Normal',      icon: '⚪', rank: 4, badgeCls: 'bg-slate-700/60 text-slate-300 border-slate-600', printColor: '#475569' }
+    };
+
+    function createTaskObject(text, overrides = {}) {
+      return {
+        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        text: text || 'Nueva Tarea',
+        description: '',
+        status: 'pending',
+        done: false,
+        category: 'normal',
+        order: Date.now(),
+        flowNumber: null,
+        dueDate: '',
+        dueTime: '',
+        durationMin: 60,
+        contacts: [],
+        links: [],
+        assets: [],
+        collapsed: false,
+        linkedMapId: null,
+        subtasks: [],
+        ...overrides
+      };
+    }
+
+    function normalizeTaskRecursive(t) {
+      if (!t.status) t.status = t.done ? 'done' : 'pending';
+      t.done = (t.status === 'done');
+      if (!CATEGORIES[t.category]) t.category = 'normal';
+      if (typeof t.order !== 'number') t.order = Date.now();
+      if (!Array.isArray(t.contacts)) t.contacts = [];
+      if (!Array.isArray(t.links)) t.links = [];
+      if (!Array.isArray(t.assets)) t.assets = [];
+      if (!Array.isArray(t.subtasks)) t.subtasks = [];
+      if (typeof t.durationMin !== 'number') t.durationMin = 60;
+      t.subtasks.forEach(normalizeTaskRecursive);
+      return t;
+    }
+
+    function normalizeAllMaps() {
+      allMaps.forEach(m => {
+        Object.values(m.nodes || {}).forEach(n => {
+          n.tasks = (n.tasks || []).map(normalizeTaskRecursive);
+        });
+      });
+    }
+
+    // Flatten all tasks across maps (Unified Network) with context metadata
+    function getAllTasksFlattened(scope = 'all') {
+      const result = [];
+      const targetMaps = (scope === 'current' && currentMap) ? [currentMap] : allMaps;
+      function walk(tasksArr, mapObj, nodeObj, parentTaskArr, depth) {
+        (tasksArr || []).forEach(t => {
+          result.push({
+            task: t,
+            map: mapObj,
+            node: nodeObj,
+            parentArray: parentTaskArr,
+            depth
+          });
+          if (t.subtasks && t.subtasks.length > 0) {
+            walk(t.subtasks, mapObj, nodeObj, t.subtasks, depth + 1);
+          }
+        });
+      }
+      targetMaps.forEach(m => {
+        Object.values(m.nodes || {}).forEach(n => {
+          walk(n.tasks || [], m, n, n.tasks, 0);
+        });
+      });
+      return result;
+    }
+
+    // Requirement 2 & User Choice 4: Auto-renumber active tasks per category (done tasks lose number; #2 becomes #1)
+    function recalculateCategoryNumbers() {
+      const allEntries = getAllTasksFlattened('all');
+      const byCat = { urgent: [], important: [], priority: [], normal: [] };
+      allEntries.forEach(entry => {
+        const t = entry.task;
+        if (t.status === 'done') {
+          t.flowNumber = null;
+        } else {
+          const cat = CATEGORIES[t.category] ? t.category : 'normal';
+          byCat[cat].push(t);
+        }
+      });
+      Object.keys(byCat).forEach(cat => {
+        byCat[cat].sort((a, b) => (a.order || 0) - (b.order || 0));
+        byCat[cat].forEach((t, idx) => {
+          t.flowNumber = idx + 1;
+          t.order = (idx + 1) * 10;
+        });
+      });
+      updateTodayDigestBadge();
+    }
+
+    function moveTaskFlowOrder(taskId, direction) {
+      const allEntries = getAllTasksFlattened('all');
+      const targetEntry = allEntries.find(e => e.task.id === taskId);
+      if (!targetEntry || targetEntry.task.status === 'done') return;
+      const cat = targetEntry.task.category || 'normal';
+      const sameCatActive = allEntries
+        .filter(e => e.task.status !== 'done' && (e.task.category || 'normal') === cat)
+        .map(e => e.task)
+        .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+      const idx = sameCatActive.findIndex(t => t.id === taskId);
+      const swapIdx = idx + direction;
+      if (idx < 0 || swapIdx < 0 || swapIdx >= sameCatActive.length) return;
+
+      const tempOrder = sameCatActive[idx].order;
+      sameCatActive[idx].order = sameCatActive[swapIdx].order;
+      sameCatActive[swapIdx].order = tempOrder;
+
+      recalculateCategoryNumbers();
+      saveAllModifiedMaps();
+      refreshActiveViews();
+    }
+
     function countRecursiveTasks(tasks = []) {
-      let total = 0;
-      let done = 0;
-      let linkedMaps = 0;
+      let total = 0, done = 0, linkedMaps = 0;
       for (const t of tasks) {
         total += 1;
-        if (t.done) done += 1;
+        if (t.status === 'done' || t.done) done += 1;
         if (t.linkedMapId) linkedMaps += 1;
         if (t.subtasks && t.subtasks.length > 0) {
           const sub = countRecursiveTasks(t.subtasks);
-          total += sub.total;
-          done += sub.done;
-          linkedMaps += sub.linkedMaps;
+          total += sub.total; done += sub.done; linkedMaps += sub.linkedMaps;
         }
       }
       return { total, done, linkedMaps };
     }
 
-    function cloneSubtasksDeep(subtasks = []) {
-      return subtasks.map(st => ({
-        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-        text: st.text,
-        done: !!st.done,
-        collapsed: false,
-        linkedMapId: st.linkedMapId || null,
-        subtasks: cloneSubtasksDeep(st.subtasks || [])
-      }));
-    }
-
-    // Option A: Promote a Task into a Child Mind Map, converting its direct subtasks into first-level child nodes
-    // and preserving any deeper sub-subtasks inside each resulting node!
-    async function promoteTaskToChildMap(task, sourceNodeId) {
-      if (task.linkedMapId) {
-        const existing = allMaps.find(m => m.id === task.linkedMapId);
-        if (existing) {
-          await loadMap(existing.id);
-          return;
-        }
+    function collectAssetsFromTasks(tasks = [], outSet = new Set()) {
+      for (const t of tasks) {
+        (t.assets || []).forEach(a => outSet.add(a));
+        if (t.subtasks) collectAssetsFromTasks(t.subtasks, outSet);
       }
-
-      const newMapId = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-      const rootNodeId = 'node_' + Date.now() + '_root';
-      const nodes = {};
-
-      const directSubtasks = task.subtasks || [];
-      nodes[rootNodeId] = {
-        id: rootNodeId,
-        parentId: null,
-        title: task.text || 'Nuevo Sub-Mapa',
-        icon: '🧠',
-        color: '#818cf8',
-        x: 100,
-        y: Math.max(180, 90 + (directSubtasks.length * 55)),
-        notes: `Mapa hijo originado desde la tarea "${task.text}" en el mapa "${currentMap.title}".`,
-        links: [],
-        assets: [],
-        tasks: [],
-        collapsed: false
-      };
-
-      directSubtasks.forEach((sub, idx) => {
-        const childNodeId = 'node_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
-        nodes[childNodeId] = {
-          id: childNodeId,
-          parentId: rootNodeId,
-          title: sub.text,
-          icon: sub.done ? '✅' : '💡',
-          color: '#38bdf8',
-          x: 420,
-          y: 90 + (idx * 120),
-          notes: '',
-          links: [],
-          assets: [],
-          tasks: cloneSubtasksDeep(sub.subtasks || []),
-          collapsed: false
-        };
-      });
-
-      const newChildMap = {
-        id: newMapId,
-        title: task.text || 'Sub-Mapa Mental',
-        parentMapId: currentMap.id,
-        parentNodeId: sourceNodeId,
-        parentTaskId: task.id,
-        updatedAt: Date.now(),
-        nodes
-      };
-
-      task.linkedMapId = newMapId;
-      await dbPut('maps', newChildMap);
-      allMaps.push(newChildMap);
-      await dbPut('maps', currentMap);
-      updateStorageStats();
-      await loadMap(newMapId);
-    }
-
-    // Get all descendant map IDs (for recursive .mindflow export)
-    function getDescendantMapIds(rootMapId) {
-      const visited = new Set([rootMapId]);
-      const queue = [rootMapId];
-      while (queue.length > 0) {
-        const currId = queue.shift();
-        const children = allMaps.filter(m => m.parentMapId === currId);
-        for (const ch of children) {
-          if (!visited.has(ch.id)) {
-            visited.add(ch.id);
-            queue.push(ch.id);
-          }
-        }
-      }
-      return Array.from(visited);
+      return outSet;
     }
 
     // ==========================================
-    // 4. APPLICATION STATE & DEFAULT TEMPLATE
+    // 4. APPLICATION STATE & SAVE HELPERS
     // ==========================================
     let allMaps = [];
     let currentMap = null;
     let selectedNodeId = null;
+    let activeWorkspaceMode = 'map'; // 'map' | 'kanban'
+    let activeKanbanSubView = 'board'; // 'board' | 'planner'
+    let activePlannerRange = 'day'; // 'day' | 'week' | 'month'
+    let activeTaskEditorContext = null; // { task, map, node, parentArray }
     let pan = { x: 140, y: 120 };
     let zoom = 1;
     let isPanning = false;
@@ -547,6 +932,15 @@ on conflict do nothing;</pre>
     let draggingNode = null;
     let dragOffset = { x: 0, y: 0 };
     let saveTimer = null;
+
+    function getLocalDateStr(offsetDays = 0) {
+      const d = new Date();
+      d.setDate(d.getDate() + offsetDays);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
 
     function createDefaultMap(title = 'Mapa Mental Principal') {
       const rootId = 'node_' + Date.now();
@@ -562,29 +956,20 @@ on conflict do nothing;</pre>
         nodes: {
           [rootId]: {
             id: rootId, parentId: null, title: title, icon: '🚀', color: '#38bdf8',
-            x: 100, y: 210, notes: 'Nodo raíz. Abre la pestaña "Tareas & Submapas" para crear subtareas multinivel o expandir cualquier tarea como un nuevo Mapa Mental hijo.',
+            x: 100, y: 210, notes: 'Nodo raíz. Usa el botón Kanban & Agenda arriba para gestionar todo tu flujo de ejecución.',
             links: [], assets: [],
             tasks: [
-              {
-                id: 't_demo_1',
-                text: 'Lanzamiento de Producto',
-                done: false,
-                collapsed: false,
-                linkedMapId: null,
+              createTaskObject('Lanzamiento de Producto', {
+                category: 'urgent',
+                status: 'in_progress',
+                dueDate: getLocalDateStr(0),
+                dueTime: '10:00',
+                description: 'Revisar entregables clave, confirmar proveedores y validar calendario.',
                 subtasks: [
-                  {
-                    id: 't_demo_1_1',
-                    text: 'Estrategia de Marketing',
-                    done: false,
-                    collapsed: false,
-                    linkedMapId: null,
-                    subtasks: [
-                      { id: 't_demo_1_1_1', text: 'Campaña Redes Sociales', done: true, collapsed: false, linkedMapId: null, subtasks: [] }
-                    ]
-                  },
-                  { id: 't_demo_1_2', text: 'Preparar Documentación Comercial', done: false, collapsed: false, linkedMapId: null, subtasks: [] }
+                  createTaskObject('Estrategia de Marketing', { category: 'important', dueDate: getLocalDateStr(1), dueTime: '11:30' }),
+                  createTaskObject('Preparar Documentación Comercial', { category: 'priority', dueDate: getLocalDateStr(2), dueTime: '16:00' })
                 ]
-              }
+              })
             ],
             collapsed: false
           },
@@ -602,31 +987,1078 @@ on conflict do nothing;</pre>
       };
     }
 
-    function scheduleSave() {
+    function scheduleSave(specificMap = null) {
       const badge = document.getElementById('saveStatusBadge');
       if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Guardando...';
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
-        if (!currentMap) return;
-        currentMap.updatedAt = Date.now();
-        await dbPut('maps', currentMap);
-        const idx = allMaps.findIndex(m => m.id === currentMap.id);
-        if (idx >= 0) allMaps[idx] = currentMap;
+        const target = specificMap || currentMap;
+        if (!target) return;
+        target.updatedAt = Date.now();
+        await dbPut('maps', target);
+        const idx = allMaps.findIndex(m => m.id === target.id);
+        if (idx >= 0) allMaps[idx] = target;
         renderMapsSidebar();
         renderBreadcrumbs();
         updateStorageStats();
         if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado';
-      }, 250);
+      }, 220);
+    }
+
+    async function saveAllModifiedMaps() {
+      for (const m of allMaps) {
+        m.updatedAt = Date.now();
+        await dbPut('maps', m);
+      }
+      updateStorageStats();
+    }
+
+    function refreshActiveViews() {
+      recalculateCategoryNumbers();
+      if (activeWorkspaceMode === 'map') {
+        renderCanvas();
+        if (selectedNodeId && currentMap && currentMap.nodes[selectedNodeId]) {
+          renderNodeTasks(currentMap.nodes[selectedNodeId]);
+        }
+      } else {
+        if (activeKanbanSubView === 'board') renderKanbanBoard();
+        else renderPlannerView();
+      }
     }
 
     // ==========================================
-    // 5. BREADCRUMB NEURAL NAVIGATION
+    // 5. CALENDAR INTEGRATION (GOOGLE + .ICS)
     // ==========================================
+    function formatIcsDateUTC(dateStr, timeStr, addMinutes = 0) {
+      const baseDate = dateStr || getLocalDateStr(0);
+      const baseTime = timeStr || '09:00';
+      const dt = new Date(`${baseDate}T${baseTime}:00`);
+      if (addMinutes) dt.setMinutes(dt.getMinutes() + addMinutes);
+      return dt.toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+    }
+
+    function openGoogleCalendarForTask(task, mapTitle = '') {
+      const start = formatIcsDateUTC(task.dueDate, task.dueTime, 0);
+      const end = formatIcsDateUTC(task.dueDate, task.dueTime, task.durationMin || 60);
+      const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+      const title = encodeURIComponent(`[${catInfo.label}${task.flowNumber ? ' #' + task.flowNumber : ''}] ${task.text}`);
+      let detailsText = task.description || '';
+      if (mapTitle) detailsText += `\n\nMapa: ${mapTitle}`;
+      if (task.contacts && task.contacts.length) {
+        detailsText += `\n\nContactos:\n` + task.contacts.map(c => `- ${c.name} ${c.phone ? '(' + c.phone + ')' : ''} ${c.email || ''}`).join('\n');
+      }
+      if (task.links && task.links.length) {
+        detailsText += `\n\nEnlaces:\n` + task.links.map(l => `- ${l.title || l.url}: ${l.url}`).join('\n');
+      }
+      const details = encodeURIComponent(detailsText.trim());
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${details}`;
+      window.open(url, '_blank');
+    }
+
+    function buildIcsContent(entries) {
+      const lines = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//MindFlow Studio//Task Planner//ES',
+        'CALSCALE:GREGORIAN'
+      ];
+      entries.forEach(({ task, map }) => {
+        const start = formatIcsDateUTC(task.dueDate, task.dueTime, 0);
+        const end = formatIcsDateUTC(task.dueDate, task.dueTime, task.durationMin || 60);
+        const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+        const summary = `[${catInfo.label}${task.flowNumber ? ' #' + task.flowNumber : ''}] ${task.text}`.replace(/[\r\n]+/g, ' ');
+        let desc = (task.description || '') + (map ? ` | Mapa: ${map.title}` : '');
+        if (task.contacts && task.contacts.length) {
+          desc += ' | Contactos: ' + task.contacts.map(c => `${c.name} ${c.phone || ''}`).join(', ');
+        }
+        desc = desc.replace(/[\r\n]+/g, '\\n');
+        lines.push('BEGIN:VEVENT');
+        lines.push(`UID:${task.id}@mindflow.studio`);
+        lines.push(`DTSTAMP:${formatIcsDateUTC(getLocalDateStr(0), '00:00', 0)}`);
+        lines.push(`DTSTART:${start}`);
+        lines.push(`DTEND:${end}`);
+        lines.push(`SUMMARY:${summary}`);
+        lines.push(`DESCRIPTION:${desc}`);
+        lines.push('END:VEVENT');
+      });
+      lines.push('END:VCALENDAR');
+      return lines.join('\r\n');
+    }
+
+    function downloadIcsFile(entries, filename = 'mindflow_agenda.ics') {
+      if (!entries.length) { alert('No hay tareas programadas para exportar en este periodo.'); return; }
+      const ics = buildIcsContent(entries);
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+    }
+
+    // ==========================================
+    // 6. RICH TASK EXECUTION MODAL (COCKPIT)
+    // ==========================================
+    const taskEditorModal = document.getElementById('taskEditorModal');
+
+    async function openTaskEditor(task, mapObj, nodeObj, parentArray) {
+      normalizeTaskRecursive(task);
+      activeTaskEditorContext = { task, map: mapObj, node: nodeObj, parentArray };
+
+      const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+      const badge = document.getElementById('teFlowBadge');
+      badge.className = `px-2 py-0.5 rounded-md border text-xs font-bold shrink-0 ${catInfo.badgeCls}`;
+      badge.textContent = task.status === 'done'
+        ? `✅ Finalizada (${catInfo.label})`
+        : `${catInfo.icon} ${catInfo.label} #${task.flowNumber || '-'}`;
+
+      document.getElementById('teOriginLabel').textContent = `Origen: ${mapObj.title} › ${nodeObj.title}`;
+      document.getElementById('teTitleInput').value = task.text || '';
+      document.getElementById('teStatusSelect').value = task.status || 'pending';
+      document.getElementById('teCategorySelect').value = task.category || 'normal';
+      document.getElementById('teDateInput').value = task.dueDate || '';
+      document.getElementById('teTimeInput').value = task.dueTime || '';
+      document.getElementById('teDurationInput').value = task.durationMin || 60;
+      document.getElementById('teDescInput').value = task.description || '';
+
+      const promoteBtn = document.getElementById('tePromoteMapBtn');
+      const hasLinked = !!(task.linkedMapId && allMaps.some(m => m.id === task.linkedMapId));
+      promoteBtn.textContent = hasLinked ? '🧠 Abrir Mapa Hijo' : '🧠 Crear Mapa Hijo';
+
+      renderTeContacts();
+      renderTeLinks();
+      await renderTeAssets();
+      renderTeSubtasks();
+
+      taskEditorModal.classList.remove('hidden');
+      taskEditorModal.classList.add('flex');
+    }
+
+    function closeTaskEditor() {
+      taskEditorModal.classList.add('hidden');
+      taskEditorModal.classList.remove('flex');
+      activeTaskEditorContext = null;
+      refreshActiveViews();
+    }
+
+    function updateTeHeaderBadge() {
+      if (!activeTaskEditorContext) return;
+      const { task } = activeTaskEditorContext;
+      const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+      const badge = document.getElementById('teFlowBadge');
+      badge.className = `px-2 py-0.5 rounded-md border text-xs font-bold shrink-0 ${catInfo.badgeCls}`;
+      badge.textContent = task.status === 'done'
+        ? `✅ Finalizada (${catInfo.label})`
+        : `${catInfo.icon} ${catInfo.label} #${task.flowNumber || '-'}`;
+    }
+
+    function renderTeContacts() {
+      if (!activeTaskEditorContext) return;
+      const { task, map } = activeTaskEditorContext;
+      const container = document.getElementById('teContactsList');
+      container.innerHTML = '';
+      if (!task.contacts.length) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">Sin contactos vinculados.</p>`;
+        return;
+      }
+      task.contacts.forEach((c, idx) => {
+        const cleanPhone = (c.phone || '').replace(/[^0-9+]/g, '');
+        const waPhone = cleanPhone.replace(/^\+/, '');
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 text-xs';
+        card.innerHTML = `
+          <div class="min-w-0">
+            <p class="font-semibold text-white truncate">${escapeHtml(c.name)} ${c.role ? `<span class="text-[10px] font-normal text-slate-400">· ${escapeHtml(c.role)}</span>` : ''}</p>
+            <div class="flex flex-wrap items-center gap-2 mt-1 text-[10px]">
+              ${cleanPhone ? `<a href="tel:${cleanPhone}" class="text-sky-400 hover:underline">📞 ${escapeHtml(c.phone)}</a>` : ''}
+              ${waPhone ? `<a href="https://wa.me/${waPhone}" target="_blank" class="text-emerald-400 hover:underline">💬 WhatsApp</a>` : ''}
+              ${c.email ? `<a href="mailto:${escapeHtml(c.email)}" class="text-indigo-400 hover:underline">✉️ ${escapeHtml(c.email)}</a>` : ''}
+            </div>
+          </div>
+          <button class="text-slate-500 hover:text-rose-400 p-1 shrink-0">✕</button>
+        `;
+        card.querySelector('button').onclick = () => {
+          task.contacts.splice(idx, 1);
+          scheduleSave(map);
+          renderTeContacts();
+        };
+        container.appendChild(card);
+      });
+    }
+
+    function renderTeLinks() {
+      if (!activeTaskEditorContext) return;
+      const { task, map } = activeTaskEditorContext;
+      const container = document.getElementById('teLinksList');
+      container.innerHTML = '';
+      if (!task.links.length) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">Sin sitios web vinculados.</p>`;
+        return;
+      }
+      task.links.forEach((l, idx) => {
+        const row = document.createElement('div');
+        row.className = 'p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 text-xs';
+        row.innerHTML = `
+          <a href="${escapeHtml(l.url)}" target="_blank" class="text-indigo-400 hover:underline truncate flex-1">🔗 ${escapeHtml(l.title || l.url)}</a>
+          <button class="text-slate-500 hover:text-rose-400 p-1 shrink-0">✕</button>
+        `;
+        row.querySelector('button').onclick = () => {
+          task.links.splice(idx, 1);
+          scheduleSave(map);
+          renderTeLinks();
+        };
+        container.appendChild(row);
+      });
+    }
+
+    async function renderTeAssets() {
+      if (!activeTaskEditorContext) return;
+      const { task, map } = activeTaskEditorContext;
+      const container = document.getElementById('teAssetsList');
+      container.innerHTML = '';
+      if (!task.assets.length) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500 col-span-2 text-center py-2">Adjunta capturas, facturas, PDFs o guías para ejecutar esta tarea al instante.</p>`;
+        return;
+      }
+      for (let i = 0; i < task.assets.length; i++) {
+        const asset = task.assets[i];
+        const url = await getAssetObjectURL(asset.id);
+        const isImg = asset.type && asset.type.startsWith('image/');
+        const sizeKB = Math.round((asset.size || 0) / 1024);
+        const card = document.createElement('div');
+        card.className = 'p-2 rounded-xl bg-slate-900 border border-slate-800 flex items-center justify-between gap-2';
+        card.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            ${isImg && url ? `<img src="${url}" class="w-10 h-10 rounded object-cover shrink-0" />` : `<div class="w-10 h-10 rounded bg-slate-800 flex items-center justify-center shrink-0">📄</div>`}
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-white truncate">${escapeHtml(asset.name)}</p>
+              <p class="text-[10px] text-slate-400">${sizeKB} KB</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-act="view" class="px-2 py-1 bg-slate-800 hover:bg-sky-600 rounded text-[11px] text-white">Ver</button>
+            <button data-act="del" class="p-1 text-slate-500 hover:text-rose-400 text-xs">✕</button>
+          </div>
+        `;
+        card.querySelector('[data-act="view"]').onclick = () => openAssetPreview(asset, url);
+        card.querySelector('[data-act="del"]').onclick = async () => {
+          await dbDelete('assets', asset.id);
+          task.assets.splice(i, 1);
+          scheduleSave(map);
+          renderTeAssets();
+        };
+        container.appendChild(card);
+      }
+    }
+
+    function renderTeSubtasks() {
+      if (!activeTaskEditorContext) return;
+      const { task, map, node } = activeTaskEditorContext;
+      const container = document.getElementById('teSubtasksList');
+      container.innerHTML = '';
+      if (!task.subtasks.length) {
+        container.innerHTML = `<p class="text-[11px] text-slate-500 text-center py-2">No hay subtareas.</p>`;
+        return;
+      }
+      task.subtasks.forEach((st, idx) => {
+        normalizeTaskRecursive(st);
+        const cat = CATEGORIES[st.category] || CATEGORIES.normal;
+        const row = document.createElement('div');
+        row.className = 'p-2 rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-between gap-2 text-xs';
+        row.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0 flex-1">
+            <input type="checkbox" ${st.status === 'done' ? 'checked' : ''} class="rounded accent-sky-500 cursor-pointer" />
+            <span class="px-1.5 py-0.5 rounded border text-[10px] font-semibold ${cat.badgeCls}">${cat.icon}${st.flowNumber ? ' #' + st.flowNumber : ''}</span>
+            <span class="truncate ${st.status === 'done' ? 'line-through text-slate-500' : 'text-slate-200'}">${escapeHtml(st.text)}</span>
+          </div>
+          <div class="flex items-center gap-1 shrink-0">
+            <button data-act="open" class="px-2 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-[10px] text-white">Editar Ficha</button>
+            <button data-act="del" class="text-slate-500 hover:text-rose-400 px-1">✕</button>
+          </div>
+        `;
+        row.querySelector('input[type="checkbox"]').onchange = (e) => {
+          st.status = e.target.checked ? 'done' : 'pending';
+          st.done = e.target.checked;
+          recalculateCategoryNumbers();
+          scheduleSave(map);
+          renderTeSubtasks();
+        };
+        row.querySelector('[data-act="open"]').onclick = () => openTaskEditor(st, map, node, task.subtasks);
+        row.querySelector('[data-act="del"]').onclick = () => {
+          task.subtasks.splice(idx, 1);
+          recalculateCategoryNumbers();
+          scheduleSave(map);
+          renderTeSubtasks();
+        };
+        container.appendChild(row);
+      });
+    }
+
+    // Bind Task Editor Inputs
+    document.getElementById('closeTaskEditorBtn').onclick = closeTaskEditor;
+    document.getElementById('teDoneBtn').onclick = closeTaskEditor;
+
+    document.getElementById('teTitleInput').oninput = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.text = e.target.value;
+      scheduleSave(activeTaskEditorContext.map);
+    };
+    document.getElementById('teDescInput').oninput = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.description = e.target.value;
+      scheduleSave(activeTaskEditorContext.map);
+    };
+    document.getElementById('teStatusSelect').onchange = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.status = e.target.value;
+      activeTaskEditorContext.task.done = (e.target.value === 'done');
+      recalculateCategoryNumbers();
+      updateTeHeaderBadge();
+      saveAllModifiedMaps();
+    };
+    document.getElementById('teCategorySelect').onchange = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.category = e.target.value;
+      activeTaskEditorContext.task.order = Date.now();
+      recalculateCategoryNumbers();
+      updateTeHeaderBadge();
+      saveAllModifiedMaps();
+    };
+    document.getElementById('teDateInput').onchange = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.dueDate = e.target.value;
+      updateTodayDigestBadge();
+      scheduleSave(activeTaskEditorContext.map);
+    };
+    document.getElementById('teTimeInput').onchange = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.dueTime = e.target.value;
+      scheduleSave(activeTaskEditorContext.map);
+    };
+    document.getElementById('teDurationInput').onchange = (e) => {
+      if (!activeTaskEditorContext) return;
+      activeTaskEditorContext.task.durationMin = parseInt(e.target.value, 10) || 60;
+      scheduleSave(activeTaskEditorContext.map);
+    };
+
+    document.getElementById('teGoogleCalBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      openGoogleCalendarForTask(activeTaskEditorContext.task, activeTaskEditorContext.map.title);
+    };
+    document.getElementById('teDownloadIcsBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      const { task, map } = activeTaskEditorContext;
+      const safe = (task.text || 'tarea').replace(/[^a-z0-9_-]/gi, '_').toLowerCase();
+      downloadIcsFile([{ task, map }], `${safe}.ics`);
+    };
+
+    document.getElementById('teAddContactBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      const name = document.getElementById('teContactName').value.trim();
+      if (!name) return alert('Introduce al menos el nombre del contacto.');
+      activeTaskEditorContext.task.contacts.push({
+        id: 'c_' + Date.now(),
+        name,
+        role: document.getElementById('teContactRole').value.trim(),
+        phone: document.getElementById('teContactPhone').value.trim(),
+        email: document.getElementById('teContactEmail').value.trim()
+      });
+      ['teContactName', 'teContactRole', 'teContactPhone', 'teContactEmail'].forEach(id => document.getElementById(id).value = '');
+      scheduleSave(activeTaskEditorContext.map);
+      renderTeContacts();
+    };
+
+    document.getElementById('teAddLinkBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      const url = document.getElementById('teLinkUrl').value.trim();
+      if (!url) return;
+      const title = document.getElementById('teLinkTitle').value.trim() || url;
+      activeTaskEditorContext.task.links.push({ id: 'l_' + Date.now(), title, url });
+      document.getElementById('teLinkTitle').value = '';
+      document.getElementById('teLinkUrl').value = '';
+      scheduleSave(activeTaskEditorContext.map);
+      renderTeLinks();
+    };
+
+    document.getElementById('teAssetUploadInput').onchange = async (e) => {
+      if (!activeTaskEditorContext) return;
+      const { task, map } = activeTaskEditorContext;
+      for (const file of e.target.files) {
+        const assetId = 'asset_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        await dbPut('assets', { id: assetId, name: file.name, type: file.type, blob: file });
+        task.assets.push({ id: assetId, name: file.name, type: file.type, size: file.size });
+      }
+      scheduleSave(map);
+      await renderTeAssets();
+      updateStorageStats();
+      e.target.value = '';
+    };
+
+    document.getElementById('teAddSubtaskBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      const inp = document.getElementById('teNewSubtaskInput');
+      const val = inp.value.trim();
+      if (!val) return;
+      const { task, map } = activeTaskEditorContext;
+      task.subtasks.push(createTaskObject(val, { category: task.category }));
+      inp.value = '';
+      recalculateCategoryNumbers();
+      scheduleSave(map);
+      renderTeSubtasks();
+    };
+
+    document.getElementById('tePromoteMapBtn').onclick = async () => {
+      if (!activeTaskEditorContext) return;
+      const { task, map, node } = activeTaskEditorContext;
+      closeTaskEditor();
+      if (currentMap.id !== map.id) await loadMap(map.id);
+      setWorkspaceMode('map');
+      await promoteTaskToChildMap(task, node.id);
+    };
+
+    document.getElementById('teDeleteBtn').onclick = () => {
+      if (!activeTaskEditorContext) return;
+      const { task, map, parentArray } = activeTaskEditorContext;
+      const idx = parentArray.findIndex(t => t.id === task.id);
+      if (idx >= 0) parentArray.splice(idx, 1);
+      recalculateCategoryNumbers();
+      scheduleSave(map);
+      closeTaskEditor();
+    };
+
+    // ==========================================
+    // 7. UNIFIED KANBAN BOARD & PLANNER ENGINE
+    // ==========================================
+    function setWorkspaceMode(mode) {
+      activeWorkspaceMode = mode;
+      const isMap = mode === 'map';
+      document.getElementById('mapWorkspaceView').classList.toggle('hidden', !isMap);
+      document.getElementById('kanbanWorkspaceView').classList.toggle('hidden', isMap);
+      document.getElementById('modeMapBtn').className = isMap
+        ? 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white transition flex items-center gap-1.5'
+        : 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+      document.getElementById('modeKanbanBtn').className = !isMap
+        ? 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold bg-sky-600 text-white transition flex items-center gap-1.5'
+        : 'px-2.5 sm:px-3 py-1 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5';
+      refreshActiveViews();
+    }
+
+    document.getElementById('modeMapBtn').onclick = () => setWorkspaceMode('map');
+    document.getElementById('modeKanbanBtn').onclick = () => setWorkspaceMode('kanban');
+
+    document.getElementById('subViewKanbanBtn').onclick = () => {
+      activeKanbanSubView = 'board';
+      document.getElementById('kanbanBoardContainer').classList.remove('hidden');
+      document.getElementById('plannerContainer').classList.add('hidden');
+      document.getElementById('subViewKanbanBtn').className = 'px-3 py-1 rounded-md bg-indigo-600 text-white font-medium';
+      document.getElementById('subViewPlannerBtn').className = 'px-3 py-1 rounded-md text-slate-400 hover:text-white font-medium';
+      renderKanbanBoard();
+    };
+    document.getElementById('subViewPlannerBtn').onclick = () => {
+      activeKanbanSubView = 'planner';
+      document.getElementById('kanbanBoardContainer').classList.add('hidden');
+      document.getElementById('plannerContainer').classList.remove('hidden');
+      document.getElementById('subViewPlannerBtn').className = 'px-3 py-1 rounded-md bg-indigo-600 text-white font-medium';
+      document.getElementById('subViewKanbanBtn').className = 'px-3 py-1 rounded-md text-slate-400 hover:text-white font-medium';
+      renderPlannerView();
+    };
+
+    document.getElementById('kanbanScopeFilter').onchange = refreshActiveViews;
+    document.getElementById('kanbanCategoryFilter').onchange = refreshActiveViews;
+    document.getElementById('kanbanSearchInput').oninput = refreshActiveViews;
+
+    document.getElementById('kanbanNewTaskBtn').onclick = () => {
+      if (!currentMap) return;
+      const targetNode = (selectedNodeId && currentMap.nodes[selectedNodeId])
+        ? currentMap.nodes[selectedNodeId]
+        : Object.values(currentMap.nodes)[0];
+      if (!targetNode) return;
+      targetNode.tasks = targetNode.tasks || [];
+      const catFilter = document.getElementById('kanbanCategoryFilter').value;
+      const newTask = createTaskObject('Nueva Tarea', {
+        category: catFilter !== 'all' ? catFilter : 'priority',
+        dueDate: getLocalDateStr(0)
+      });
+      targetNode.tasks.push(newTask);
+      recalculateCategoryNumbers();
+      scheduleSave(currentMap);
+      openTaskEditor(newTask, currentMap, targetNode, targetNode.tasks);
+    };
+
+    function getFilteredKanbanEntries() {
+      const scope = document.getElementById('kanbanScopeFilter').value;
+      const catFilter = document.getElementById('kanbanCategoryFilter').value;
+      const q = document.getElementById('kanbanSearchInput').value.toLowerCase().trim();
+
+      return getAllTasksFlattened(scope).filter(({ task, map, node }) => {
+        if (catFilter !== 'all' && task.category !== catFilter) return false;
+        if (q) {
+          const hay = [
+            task.text, task.description, map.title, node.title,
+            ...(task.contacts || []).map(c => c.name + ' ' + c.phone)
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const ra = (CATEGORIES[a.task.category] || CATEGORIES.normal).rank;
+        const rb = (CATEGORIES[b.task.category] || CATEGORIES.normal).rank;
+        if (ra !== rb) return ra - rb;
+        return (a.task.order || 0) - (b.task.order || 0);
+      });
+    }
+
+    function renderKanbanBoard() {
+      const entries = getFilteredKanbanEntries();
+      const cols = {
+        pending: document.getElementById('col-pending'),
+        in_progress: document.getElementById('col-in_progress'),
+        done: document.getElementById('col-done')
+      };
+      const counts = { pending: 0, in_progress: 0, done: 0 };
+      Object.values(cols).forEach(c => c.innerHTML = '');
+
+      entries.forEach(entry => {
+        const { task, map, node, parentArray } = entry;
+        const status = cols[task.status] ? task.status : 'pending';
+        counts[status]++;
+        const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+
+        const card = document.createElement('div');
+        card.draggable = true;
+        card.className = 'p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/50 transition shadow-sm space-y-2 cursor-pointer';
+
+        card.ondragstart = (e) => {
+          e.dataTransfer.setData('text/plain', task.id);
+        };
+
+        const resourcesCount = (task.assets || []).length;
+        const contactsCount = (task.contacts || []).length;
+        const linksCount = (task.links || []).length;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-1.5">
+            <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${catInfo.badgeCls}">
+              ${catInfo.icon} ${catInfo.label}${status !== 'done' && task.flowNumber ? ' #' + task.flowNumber : ''}
+            </span>
+            <div class="flex items-center gap-0.5">
+              ${status !== 'done' ? `
+                <button data-act="up" title="Subir prioridad en categoría" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">↑</button>
+                <button data-act="down" title="Bajar prioridad en categoría" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-[10px] text-slate-300">↓</button>
+              ` : ''}
+            </div>
+          </div>
+
+          <div>
+            <p class="text-xs font-semibold ${status === 'done' ? 'line-through text-slate-500' : 'text-white'} leading-snug">${escapeHtml(task.text)}</p>
+            <p class="text-[10px] text-slate-400 mt-0.5 truncate">🗺️ ${escapeHtml(map.title)} › ${escapeHtml(node.title)}</p>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 text-[10px] text-slate-400">
+            ${task.dueDate ? `<span class="px-1.5 py-0.5 rounded bg-slate-800 text-sky-300">📅 ${task.dueDate}${task.dueTime ? ' ' + task.dueTime : ''}</span>` : ''}
+            ${resourcesCount > 0 ? `<span class="text-emerald-400">📎 ${resourcesCount}</span>` : ''}
+            ${contactsCount > 0 ? `<span class="text-sky-400">👤 ${contactsCount}</span>` : ''}
+            ${linksCount > 0 ? `<span class="text-indigo-400">🔗 ${linksCount}</span>` : ''}
+            ${(task.subtasks || []).length > 0 ? `<span class="text-amber-400">↳ ${task.subtasks.length}</span>` : ''}
+          </div>
+
+          <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 gap-1">
+            <div class="flex items-center gap-1">
+              ${status !== 'pending' ? `<button data-move="pending" title="Mover a Pendiente" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-amber-600/40 text-[10px] text-slate-300">🟡</button>` : ''}
+              ${status !== 'in_progress' ? `<button data-move="in_progress" title="Mover a En Proceso" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-sky-600/40 text-[10px] text-slate-300">🔵</button>` : ''}
+              ${status !== 'done' ? `<button data-move="done" title="Finalizar (reajusta numeración)" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-emerald-600/40 text-[10px] text-emerald-300 font-semibold">✓ Fin</button>` : ''}
+            </div>
+            <div class="flex items-center gap-1">
+              <button data-act="gcal" title="Agendar en Google Calendar" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-sky-600 text-[10px] text-sky-300 hover:text-white">📅</button>
+              <button data-act="edit" class="px-2 py-0.5 rounded bg-indigo-600/30 hover:bg-indigo-600 text-[10px] text-indigo-200 hover:text-white font-medium">Abrir Ficha</button>
+            </div>
+          </div>
+        `;
+
+        card.onclick = (e) => {
+          if (e.target.closest('button')) return;
+          openTaskEditor(task, map, node, parentArray);
+        };
+        card.querySelector('[data-act="edit"]').onclick = () => openTaskEditor(task, map, node, parentArray);
+        card.querySelector('[data-act="gcal"]').onclick = () => openGoogleCalendarForTask(task, map.title);
+
+        const upBtn = card.querySelector('[data-act="up"]');
+        const downBtn = card.querySelector('[data-act="down"]');
+        if (upBtn) upBtn.onclick = () => moveTaskFlowOrder(task.id, -1);
+        if (downBtn) downBtn.onclick = () => moveTaskFlowOrder(task.id, 1);
+
+        card.querySelectorAll('[data-move]').forEach(btn => {
+          btn.onclick = () => {
+            task.status = btn.dataset.move;
+            task.done = (task.status === 'done');
+            recalculateCategoryNumbers();
+            saveAllModifiedMaps();
+            renderKanbanBoard();
+          };
+        });
+
+        cols[status].appendChild(card);
+      });
+
+      document.getElementById('count-pending').textContent = counts.pending;
+      document.getElementById('count-in_progress').textContent = counts.in_progress;
+      document.getElementById('count-done').textContent = counts.done;
+    }
+
+    // Drag & Drop handlers on Kanban columns
+    document.querySelectorAll('.kanban-col').forEach(col => {
+      col.ondragover = (e) => { e.preventDefault(); col.classList.add('kanban-col-dragover'); };
+      col.ondragleave = () => col.classList.remove('kanban-col-dragover');
+      col.ondrop = (e) => {
+        e.preventDefault();
+        col.classList.remove('kanban-col-dragover');
+        const taskId = e.dataTransfer.getData('text/plain');
+        const newStatus = col.dataset.colStatus;
+        const found = getAllTasksFlattened('all').find(x => x.task.id === taskId);
+        if (found) {
+          found.task.status = newStatus;
+          found.task.done = (newStatus === 'done');
+          recalculateCategoryNumbers();
+          saveAllModifiedMaps();
+          renderKanbanBoard();
+        }
+      };
+    });
+
+    // Planner View (Day / Week / Month)
+    document.querySelectorAll('.plan-range-btn').forEach(btn => {
+      btn.onclick = () => {
+        activePlannerRange = btn.dataset.planRange;
+        document.querySelectorAll('.plan-range-btn').forEach(b => {
+          b.className = b === btn
+            ? 'plan-range-btn px-3 py-1.5 rounded-lg bg-sky-600 text-white text-xs font-semibold'
+            : 'plan-range-btn px-3 py-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white text-xs font-semibold';
+        });
+        renderPlannerView();
+      };
+    });
+
+    function getPlannerEntriesForRange(range) {
+      const entries = getFilteredKanbanEntries().filter(e => e.task.status !== 'done');
+      const today = getLocalDateStr(0);
+      const limitDays = range === 'day' ? 1 : (range === 'week' ? 6 : 30);
+      const endStr = getLocalDateStr(limitDays);
+      return entries.filter(e => e.task.dueDate && e.task.dueDate >= today && e.task.dueDate <= endStr);
+    }
+
+    document.getElementById('exportPeriodIcsBtn').onclick = () => {
+      const entries = getPlannerEntriesForRange(activePlannerRange);
+      downloadIcsFile(entries, `mindflow_plan_${activePlannerRange}.ics`);
+    };
+
+    function renderPlannerView() {
+      const grid = document.getElementById('plannerGrid');
+      grid.innerHTML = '';
+      const allActive = getFilteredKanbanEntries().filter(e => e.task.status !== 'done');
+      const unscheduled = allActive.filter(e => !e.task.dueDate);
+
+      // Left column: Unscheduled backlog ready to plan
+      const backlogCol = document.createElement('div');
+      backlogCol.className = 'bg-slate-900/70 border border-slate-800 rounded-2xl p-3 flex flex-col gap-2 overflow-y-auto';
+      backlogCol.innerHTML = `<h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 border-b border-slate-800 pb-2">📌 Sin Fecha (${unscheduled.length})</h4>`;
+      unscheduled.forEach(({ task, map, node, parentArray }) => {
+        const cat = CATEGORIES[task.category] || CATEGORIES.normal;
+        const item = document.createElement('div');
+        item.className = 'p-2.5 rounded-xl bg-slate-950 border border-slate-800 space-y-2 text-xs';
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="px-1.5 py-0.5 rounded border text-[10px] font-bold ${cat.badgeCls}">${cat.icon} #${task.flowNumber || '-'}</span>
+            <button data-act="open" class="text-[10px] text-sky-400 hover:underline">Ficha</button>
+          </div>
+          <p class="font-medium text-slate-200">${escapeHtml(task.text)}</p>
+          <div class="flex gap-1">
+            <button data-setday="0" class="flex-1 py-1 rounded bg-slate-800 hover:bg-sky-600 text-[10px] text-white">Hoy</button>
+            <button data-setday="1" class="flex-1 py-1 rounded bg-slate-800 hover:bg-indigo-600 text-[10px] text-white">Mañana</button>
+          </div>
+        `;
+        item.querySelector('[data-act="open"]').onclick = () => openTaskEditor(task, map, node, parentArray);
+        item.querySelectorAll('[data-setday]').forEach(b => {
+          b.onclick = () => {
+            task.dueDate = getLocalDateStr(parseInt(b.dataset.setday, 10));
+            scheduleSave(map);
+            updateTodayDigestBadge();
+            renderPlannerView();
+          };
+        });
+        backlogCol.appendChild(item);
+      });
+      grid.appendChild(backlogCol);
+
+      // Right 3 columns: Scheduled buckets
+      const bucketsWrap = document.createElement('div');
+      bucketsWrap.className = 'lg:col-span-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 overflow-y-auto content-start';
+
+      const daysToShow = activePlannerRange === 'day' ? 2 : (activePlannerRange === 'week' ? 7 : 30);
+      for (let d = 0; d < daysToShow; d++) {
+        const dateStr = getLocalDateStr(d);
+        const dayTasks = allActive
+          .filter(e => e.task.dueDate === dateStr)
+          .sort((a, b) => (a.task.dueTime || '99:99').localeCompare(b.task.dueTime || '99:99'));
+
+        if (activePlannerRange === 'month' && dayTasks.length === 0 && d > 6) continue;
+
+        const dtObj = new Date(dateStr + 'T12:00:00');
+        const label = d === 0 ? `Hoy (${dateStr})` : (d === 1 ? `Mañana (${dateStr})` : dtObj.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short' }));
+
+        const bucket = document.createElement('div');
+        bucket.className = `p-3 rounded-2xl border space-y-2 ${d === 0 ? 'bg-sky-950/25 border-sky-500/40' : 'bg-slate-900/70 border-slate-800'}`;
+        bucket.innerHTML = `
+          <div class="flex items-center justify-between border-b border-slate-800 pb-1.5">
+            <span class="text-xs font-bold ${d === 0 ? 'text-sky-400' : 'text-slate-200'} capitalize">${label}</span>
+            <span class="text-[10px] font-mono text-slate-400">${dayTasks.length} tareas</span>
+          </div>
+        `;
+
+        if (!dayTasks.length) {
+          bucket.innerHTML += `<p class="text-[11px] text-slate-500 py-3 text-center">Libre</p>`;
+        } else {
+          dayTasks.forEach(({ task, map, node, parentArray }) => {
+            const cat = CATEGORIES[task.category] || CATEGORIES.normal;
+            const row = document.createElement('div');
+            row.className = 'p-2 rounded-xl bg-slate-950/80 border border-slate-800 hover:border-sky-500/50 cursor-pointer space-y-1';
+            row.innerHTML = `
+              <div class="flex items-center justify-between gap-1">
+                <span class="px-1.5 py-0.2 rounded border text-[10px] font-bold ${cat.badgeCls}">${cat.icon} #${task.flowNumber || '-'}</span>
+                <span class="text-[10px] font-mono text-sky-400">${task.dueTime || 'Sin hora'}</span>
+              </div>
+              <p class="text-xs font-semibold text-white leading-snug">${escapeHtml(task.text)}</p>
+              <p class="text-[10px] text-slate-400 truncate">${escapeHtml(map.title)}</p>
+            `;
+            row.onclick = () => openTaskEditor(task, map, node, parentArray);
+            bucket.appendChild(row);
+          });
+        }
+        bucketsWrap.appendChild(bucket);
+      }
+      grid.appendChild(bucketsWrap);
+    }
+
+    // ==========================================
+    // 8. DAILY DIGEST & LOCAL NOTIFICATIONS
+    // ==========================================
+    function getTodayDigestEntries() {
+      const today = getLocalDateStr(0);
+      return getAllTasksFlattened('all')
+        .filter(({ task }) => task.status !== 'done' && (task.dueDate === today || (task.dueDate && task.dueDate < today) || task.category === 'urgent'))
+        .sort((a, b) => {
+          const ra = (CATEGORIES[a.task.category] || CATEGORIES.normal).rank;
+          const rb = (CATEGORIES[b.task.category] || CATEGORIES.normal).rank;
+          if (ra !== rb) return ra - rb;
+          return (a.task.order || 0) - (b.task.order || 0);
+        });
+    }
+
+    function updateTodayDigestBadge() {
+      const count = getTodayDigestEntries().length;
+      const badge = document.getElementById('todayCountBadge');
+      if (badge) badge.textContent = count;
+    }
+
+    function buildDailyDigestPlainText() {
+      const today = getLocalDateStr(0);
+      const entries = getTodayDigestEntries();
+      let lines = [`📋 PLAN DE EJECUCIÓN DIARIO — ${today} (MindFlow Studio)\n`];
+      if (!entries.length) {
+        lines.push('No tienes tareas pendientes para hoy.');
+      } else {
+        entries.forEach(({ task, map }) => {
+          const cat = CATEGORIES[task.category] || CATEGORIES.normal;
+          lines.push(`${cat.icon} [${cat.label} #${task.flowNumber || '-'}] ${task.text}${task.dueTime ? ' (' + task.dueTime + ')' : ''} — Mapa: ${map.title}`);
+          if (task.contacts && task.contacts.length) {
+            lines.push(`   👤 Contactos: ` + task.contacts.map(c => `${c.name} ${c.phone || ''}`).join(', '));
+          }
+          if (task.links && task.links.length) {
+            lines.push(`   🔗 Enlaces: ` + task.links.map(l => l.url).join(', '));
+          }
+        });
+      }
+      return lines.join('\n');
+    }
+
+    function triggerLocalNotification(forceTest = false) {
+      if (!('Notification' in window)) {
+        document.getElementById('notifStatusLabel').textContent = 'Tu navegador no soporta notificaciones.';
+        return;
+      }
+      const fire = () => {
+        const entries = getTodayDigestEntries();
+        const top3 = entries.slice(0, 3).map(e => `• ${e.task.text}`).join('\n');
+        new Notification(`MindFlow: ${entries.length} tareas para hoy`, {
+          body: top3 || 'Todo al día en tu red de mapas mentales.',
+          icon: './icon.svg'
+        });
+        document.getElementById('notifStatusLabel').textContent = '✅ Notificación enviada';
+      };
+
+      if (Notification.permission === 'granted') {
+        if (forceTest || getTodayDigestEntries().length > 0) fire();
+      } else if (forceTest) {
+        Notification.requestPermission().then(perm => {
+          if (perm === 'granted') fire();
+          else document.getElementById('notifStatusLabel').textContent = 'Permiso denegado en el navegador.';
+        });
+      }
+    }
+
+    const digestModal = document.getElementById('digestModal');
+    document.getElementById('dailyDigestBtn').onclick = () => {
+      const entries = getTodayDigestEntries();
+      document.getElementById('digestDateSubtitle').textContent = `Planificación activa para hoy (${getLocalDateStr(0)}) y tareas urgentes/vencidas`;
+      const container = document.getElementById('digestTasksList');
+      container.innerHTML = '';
+
+      if (!entries.length) {
+        container.innerHTML = `<p class="text-xs text-slate-400 text-center py-8">🎉 ¡No tienes tareas urgentes ni programadas pendientes para hoy!</p>`;
+      } else {
+        entries.forEach(({ task, map, node, parentArray }) => {
+          const cat = CATEGORIES[task.category] || CATEGORIES.normal;
+          const isOverdue = task.dueDate && task.dueDate < getLocalDateStr(0);
+          const card = document.createElement('div');
+          card.className = 'p-3 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2 flex-wrap">
+                <span class="px-2 py-0.5 rounded border text-[10px] font-bold ${cat.badgeCls}">${cat.icon} ${cat.label} #${task.flowNumber || '-'}</span>
+                ${task.dueDate ? `<span class="text-[10px] ${isOverdue ? 'text-rose-400 font-bold' : 'text-sky-400'}">${isOverdue ? '⚠️ Vencida ' : '📅 '}${task.dueDate} ${task.dueTime || ''}</span>` : ''}
+              </div>
+              <p class="text-xs font-semibold text-white">${escapeHtml(task.text)}</p>
+              <p class="text-[10px] text-slate-400">🗺️ ${escapeHtml(map.title)} › ${escapeHtml(node.title)}</p>
+            </div>
+            <button class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shrink-0">Ejecutar</button>
+          `;
+          card.querySelector('button').onclick = () => {
+            digestModal.classList.add('hidden');
+            openTaskEditor(task, map, node, parentArray);
+          };
+          container.appendChild(card);
+        });
+      }
+
+      digestModal.classList.remove('hidden');
+      digestModal.classList.add('flex');
+    };
+
+    document.getElementById('closeDigestModalBtn').onclick = () => digestModal.classList.add('hidden');
+    document.getElementById('enableNotifBtn').onclick = () => triggerLocalNotification(true);
+    document.getElementById('shareDigestEmailBtn').onclick = () => {
+      const subject = encodeURIComponent(`MindFlow — Tareas del Día (${getLocalDateStr(0)})`);
+      const body = encodeURIComponent(buildDailyDigestPlainText());
+      window.location.href = `mailto:?subject=${subject}&body=${body}`;
+    };
+    document.getElementById('shareDigestWaBtn').onclick = () => {
+      const text = encodeURIComponent(buildDailyDigestPlainText());
+      window.open(`https://wa.me/?text=${text}`, '_blank');
+    };
+    document.getElementById('downloadTodayIcsBtn').onclick = () => {
+      downloadIcsFile(getTodayDigestEntries(), `mindflow_hoy_${getLocalDateStr(0)}.ics`);
+    };
+
+    // ==========================================
+    // 9. SELECTIVE PRINT STUDIO (Requirement 4)
+    // ==========================================
+    const printModal = document.getElementById('printModal');
+    document.getElementById('printStudioBtn').onclick = () => {
+      printModal.classList.remove('hidden');
+      printModal.classList.add('flex');
+    };
+    document.getElementById('closePrintModalBtn').onclick = () => printModal.classList.add('hidden');
+    document.getElementById('cancelPrintBtn').onclick = () => printModal.classList.add('hidden');
+
+    document.getElementById('executePrintBtn').onclick = () => {
+      const mode = document.querySelector('input[name="printMode"]:checked').value;
+      const printArea = document.getElementById('printArea');
+      const nowStr = new Date().toLocaleString('es-ES');
+
+      if (mode === 'tasks') {
+        const selectedCats = Array.from(document.querySelectorAll('.print-cat-chk:checked')).map(c => c.value);
+        const includeDone = document.getElementById('printIncludeDone').checked;
+        const includeRes = document.getElementById('printIncludeResources').checked;
+        const scope = document.getElementById('printScopeAll').checked ? 'all' : 'current';
+
+        const entries = getAllTasksFlattened(scope).filter(({ task }) => {
+          if (!selectedCats.includes(task.category || 'normal')) return false;
+          if (!includeDone && task.status === 'done') return false;
+          return true;
+        });
+
+        let html = `<div style="font-family: Inter, sans-serif; color: #0f172a;">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 18px; display:flex; justify-content:space-between; align-items:flex-end;">
+            <div>
+              <h1 style="font-size: 20px; font-weight: 700; margin:0;">MindFlow Studio — Flujo de Ejecución por Categorías</h1>
+              <p style="font-size: 12px; color: #475569; margin: 4px 0 0;">Alcance: ${scope === 'all' ? 'Toda la Red de Mapas' : currentMap.title}</p>
+            </div>
+            <span style="font-size: 11px; color: #64748b;">Generado: ${nowStr}</span>
+          </div>`;
+
+        selectedCats.forEach(catKey => {
+          const catInfo = CATEGORIES[catKey];
+          const catTasks = entries
+            .filter(e => (e.task.category || 'normal') === catKey)
+            .sort((a, b) => (a.task.order || 0) - (b.task.order || 0));
+          if (!catTasks.length) return;
+
+          html += `<div style="margin-bottom: 20px;">
+            <h2 style="font-size: 14px; font-weight: 700; color: ${catInfo.printColor}; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; margin-bottom: 10px; text-transform: uppercase;">
+              ${catInfo.label} (${catTasks.length})
+            </h2>`;
+
+          catTasks.forEach(({ task, map, node }) => {
+            const statusLbl = task.status === 'done' ? 'FINALIZADA' : (task.status === 'in_progress' ? 'EN PROCESO' : 'PENDIENTE');
+            html += `<div class="print-break-inside-avoid" style="border: 1px solid #cbd5e1; border-left: 4px solid ${catInfo.printColor}; border-radius: 6px; padding: 10px; margin-bottom: 8px;">
+              <div style="display:flex; justify-content:space-between; font-size: 13px; font-weight: 700;">
+                <span>${task.status !== 'done' && task.flowNumber ? '#' + task.flowNumber + ' — ' : '✓ '}${escapeHtml(task.text)}</span>
+                <span style="font-size: 10px; padding: 2px 6px; background: #f1f5f9; border-radius: 4px;">${statusLbl}</span>
+              </div>
+              <div style="font-size: 11px; color: #475569; margin-top: 3px;">
+                Origen: <strong>${escapeHtml(map.title)}</strong> › ${escapeHtml(node.title)} ${task.dueDate ? ' | Fecha: <strong>' + task.dueDate + ' ' + (task.dueTime || '') + '</strong>' : ''}
+              </div>
+              ${task.description ? `<p style="font-size: 11px; color: #1e293b; margin: 6px 0 0;">${escapeHtml(task.description)}</p>` : ''}
+              ${includeRes && task.contacts && task.contacts.length ? `<div style="font-size: 11px; margin-top: 6px;"><strong>Contactos:</strong> ${task.contacts.map(c => `${escapeHtml(c.name)} ${c.phone ? '(' + escapeHtml(c.phone) + ')' : ''} ${escapeHtml(c.email || '')}`).join(' · ')}</div>` : ''}
+              ${includeRes && task.links && task.links.length ? `<div style="font-size: 11px; margin-top: 4px;"><strong>Enlaces:</strong> ${task.links.map(l => `${escapeHtml(l.title)}: ${escapeHtml(l.url)}`).join(' · ')}</div>` : ''}
+            </div>`;
+          });
+          html += `</div>`;
+        });
+        html += `</div>`;
+        printArea.innerHTML = html;
+
+      } else if (mode === 'map') {
+        let html = `<div style="font-family: Inter, sans-serif; color: #0f172a;">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 18px;">
+            <h1 style="font-size: 20px; font-weight: 700; margin:0;">Mapa Mental: ${escapeHtml(currentMap.title)}</h1>
+            <p style="font-size: 11px; color: #64748b; margin: 4px 0 0;">Impreso el ${nowStr}</p>
+          </div>`;
+
+        function renderPrintNodeTree(node, depth) {
+          const children = Object.values(currentMap.nodes).filter(n => n.parentId === node.id);
+          html += `<div class="print-break-inside-avoid" style="margin-left: ${depth * 22}px; border-left: 3px solid ${node.color || '#0284c7'}; padding: 6px 12px; margin-bottom: 10px; background: ${depth === 0 ? '#f8fafc' : 'transparent'};">
+            <div style="font-size: ${depth === 0 ? '15px' : '13px'}; font-weight: 700;">${node.icon || '💡'} ${escapeHtml(node.title)}</div>
+            ${node.notes ? `<p style="font-size: 11px; color: #334155; margin: 4px 0 0;">${escapeHtml(node.notes)}</p>` : ''}
+            ${(node.tasks || []).length ? `<ul style="margin: 6px 0 0 16px; padding:0; font-size: 11px;">
+              ${node.tasks.map(t => `<li>[${t.status === 'done' ? 'X' : ' '}] <strong>${(CATEGORIES[t.category] || CATEGORIES.normal).label}${t.flowNumber ? ' #' + t.flowNumber : ''}:</strong> ${escapeHtml(t.text)}</li>`).join('')}
+            </ul>` : ''}
+          </div>`;
+          children.forEach(c => renderPrintNodeTree(c, depth + 1));
+        }
+
+        const roots = Object.values(currentMap.nodes).filter(n => !n.parentId);
+        roots.forEach(r => renderPrintNodeTree(r, 0));
+        html += `</div>`;
+        printArea.innerHTML = html;
+
+      } else if (mode === 'planner') {
+        const entries = getPlannerEntriesForRange('week');
+        let html = `<div style="font-family: Inter, sans-serif; color: #0f172a;">
+          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 18px;">
+            <h1 style="font-size: 20px; font-weight: 700; margin:0;">Planificación Semanal (Próximos 7 Días)</h1>
+            <p style="font-size: 11px; color: #64748b; margin: 4px 0 0;">Impreso el ${nowStr}</p>
+          </div>`;
+
+        for (let d = 0; d < 7; d++) {
+          const dateStr = getLocalDateStr(d);
+          const dayItems = entries.filter(e => e.task.dueDate === dateStr);
+          if (!dayItems.length) continue;
+          html += `<div style="margin-bottom: 14px;">
+            <h2 style="font-size: 13px; font-weight: 700; background: #f1f5f9; padding: 5px 8px; border-radius: 4px;">📅 ${dateStr}</h2>
+            ${dayItems.map(({ task, map }) => {
+              const cat = CATEGORIES[task.category] || CATEGORIES.normal;
+              return `<div style="padding: 6px 8px; border-bottom: 1px solid #e2e8f0; font-size: 12px;">
+                <strong>${task.dueTime || '--:--'}</strong> · [${cat.label} #${task.flowNumber || '-'}] <strong>${escapeHtml(task.text)}</strong> <span style="color:#64748b;">(${escapeHtml(map.title)})</span>
+              </div>`;
+            }).join('')}
+          </div>`;
+        }
+        html += `</div>`;
+        printArea.innerHTML = html;
+      }
+
+      printModal.classList.add('hidden');
+      setTimeout(() => window.print(), 120);
+    };
+
+    // ==========================================
+    // 10. MIND MAP ENGINE (FRACTAL + NODES)
+    // ==========================================
+    function cloneSubtasksDeep(subtasks = []) {
+      return subtasks.map(st => createTaskObject(st.text, {
+        description: st.description || '',
+        status: st.status || (st.done ? 'done' : 'pending'),
+        done: !!(st.status === 'done' || st.done),
+        category: st.category || 'normal',
+        dueDate: st.dueDate || '',
+        dueTime: st.dueTime || '',
+        contacts: JSON.parse(JSON.stringify(st.contacts || [])),
+        links: JSON.parse(JSON.stringify(st.links || [])),
+        assets: JSON.parse(JSON.stringify(st.assets || [])),
+        linkedMapId: st.linkedMapId || null,
+        subtasks: cloneSubtasksDeep(st.subtasks || [])
+      }));
+    }
+
+    async function promoteTaskToChildMap(task, sourceNodeId) {
+      if (task.linkedMapId) {
+        const existing = allMaps.find(m => m.id === task.linkedMapId);
+        if (existing) { await loadMap(existing.id); return; }
+      }
+      const newMapId = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      const rootNodeId = 'node_' + Date.now() + '_root';
+      const nodes = {};
+      const directSubtasks = task.subtasks || [];
+
+      nodes[rootNodeId] = {
+        id: rootNodeId, parentId: null, title: task.text || 'Nuevo Sub-Mapa', icon: '🧠', color: '#818cf8',
+        x: 100, y: Math.max(180, 90 + (directSubtasks.length * 55)),
+        notes: task.description || `Mapa hijo originado desde "${task.text}" en "${currentMap.title}".`,
+        links: (task.links || []).map(l => l.url),
+        assets: JSON.parse(JSON.stringify(task.assets || [])),
+        tasks: [], collapsed: false
+      };
+
+      directSubtasks.forEach((sub, idx) => {
+        const childNodeId = 'node_' + Date.now() + '_' + idx + '_' + Math.random().toString(36).slice(2, 5);
+        nodes[childNodeId] = {
+          id: childNodeId, parentId: rootNodeId, title: sub.text, icon: sub.status === 'done' ? '✅' : '💡', color: '#38bdf8',
+          x: 420, y: 90 + (idx * 120), notes: sub.description || '',
+          links: [], assets: JSON.parse(JSON.stringify(sub.assets || [])),
+          tasks: cloneSubtasksDeep(sub.subtasks || []), collapsed: false
+        };
+      });
+
+      const newChildMap = {
+        id: newMapId, title: task.text || 'Sub-Mapa Mental',
+        parentMapId: currentMap.id, parentNodeId: sourceNodeId, parentTaskId: task.id,
+        updatedAt: Date.now(), nodes
+      };
+
+      task.linkedMapId = newMapId;
+      await dbPut('maps', newChildMap);
+      allMaps.push(newChildMap);
+      await dbPut('maps', currentMap);
+      recalculateCategoryNumbers();
+      updateStorageStats();
+      await loadMap(newMapId);
+    }
+
+    function getDescendantMapIds(rootMapId) {
+      const visited = new Set([rootMapId]);
+      const queue = [rootMapId];
+      while (queue.length > 0) {
+        const currId = queue.shift();
+        allMaps.filter(m => m.parentMapId === currId).forEach(ch => {
+          if (!visited.has(ch.id)) { visited.add(ch.id); queue.push(ch.id); }
+        });
+      }
+      return Array.from(visited);
+    }
+
     function renderBreadcrumbs() {
       const bar = document.getElementById('breadcrumbBar');
       const trail = document.getElementById('breadcrumbTrail');
       if (!currentMap) return;
-
       const chain = [];
       let curr = currentMap;
       const guard = new Set();
@@ -635,12 +2067,7 @@ on conflict do nothing;</pre>
         chain.unshift(curr);
         curr = curr.parentMapId ? allMaps.find(m => m.id === curr.parentMapId) : null;
       }
-
-      if (chain.length <= 1) {
-        bar.classList.add('hidden');
-        return;
-      }
-
+      if (chain.length <= 1) { bar.classList.add('hidden'); return; }
       bar.classList.remove('hidden');
       trail.innerHTML = '';
       chain.forEach((m, idx) => {
@@ -650,30 +2077,20 @@ on conflict do nothing;</pre>
           ? 'font-semibold text-sky-400 px-1.5 py-0.5 rounded bg-sky-500/10'
           : 'text-slate-400 hover:text-white px-1.5 py-0.5 rounded hover:bg-slate-800 transition';
         btn.textContent = `${idx === 0 ? '🏠' : '🧠'} ${m.title}`;
-        if (!isLast) {
-          btn.onclick = () => loadMap(m.id);
-        }
+        if (!isLast) btn.onclick = () => loadMap(m.id);
         trail.appendChild(btn);
-
         if (!isLast) {
           const sep = document.createElement('span');
-          sep.className = 'text-slate-600';
-          sep.textContent = '›';
+          sep.className = 'text-slate-600'; sep.textContent = '›';
           trail.appendChild(sep);
         }
       });
     }
 
     document.getElementById('backToParentMapBtn').onclick = () => {
-      if (currentMap && currentMap.parentMapId) {
-        const targetNodeId = currentMap.parentNodeId;
-        loadMap(currentMap.parentMapId, targetNodeId);
-      }
+      if (currentMap && currentMap.parentMapId) loadMap(currentMap.parentMapId, currentMap.parentNodeId);
     };
 
-    // ==========================================
-    // 6. RENDERING ENGINE (NODES & BEZIER EDGES)
-    // ==========================================
     const canvasViewport = document.getElementById('canvasViewport');
     const canvasWorld = document.getElementById('canvasWorld');
     const nodesLayer = document.getElementById('nodesLayer');
@@ -703,20 +2120,14 @@ on conflict do nothing;</pre>
       if (!currentMap) return;
       nodesLayer.innerHTML = '';
       connectionsLayer.innerHTML = '';
-
       const nodes = Object.values(currentMap.nodes);
 
       nodes.forEach(node => {
         if (!node.parentId || isNodeHidden(node.id)) return;
         const parent = currentMap.nodes[node.parentId];
         if (!parent) return;
-
-        const x1 = parent.x + 225;
-        const y1 = parent.y + 34;
-        const x2 = node.x;
-        const y2 = node.y + 34;
+        const x1 = parent.x + 225, y1 = parent.y + 34, x2 = node.x, y2 = node.y + 34;
         const dx = Math.max(50, Math.abs(x2 - x1) * 0.5);
-
         const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
         path.setAttribute('d', `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`);
         path.setAttribute('fill', 'none');
@@ -744,9 +2155,7 @@ on conflict do nothing;</pre>
           const imgAsset = node.assets.find(a => a.type && a.type.startsWith('image/'));
           if (imgAsset) {
             const url = await getAssetObjectURL(imgAsset.id);
-            if (url) {
-              imagePreviewHTML = `<img src="${url}" class="w-full h-24 object-cover rounded-lg mt-2 border border-slate-800" />`;
-            }
+            if (url) imagePreviewHTML = `<img src="${url}" class="w-full h-24 object-cover rounded-lg mt-2 border border-slate-800" />`;
           }
         }
 
@@ -767,7 +2176,7 @@ on conflict do nothing;</pre>
             <div class="flex items-center gap-2">
               ${docsCount > 0 ? `<span class="text-sky-400">📎 ${docsCount}</span>` : ''}
               ${taskStats.total > 0 ? `<span class="text-emerald-400">☑ ${taskStats.done}/${taskStats.total}</span>` : ''}
-              ${taskStats.linkedMaps > 0 ? `<span class="text-indigo-400 font-semibold" title="Contiene sub-mapas vinculados">🧠 ${taskStats.linkedMaps}</span>` : ''}
+              ${taskStats.linkedMaps > 0 ? `<span class="text-indigo-400 font-semibold">🧠 ${taskStats.linkedMaps}</span>` : ''}
             </div>
             ${children.length > 0 ? `
               <button data-action="toggle-collapse" class="px-1.5 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-slate-300 font-mono">
@@ -782,17 +2191,9 @@ on conflict do nothing;</pre>
           e.stopPropagation();
           selectNode(node.id);
           draggingNode = node;
-          dragOffset = {
-            x: (e.clientX - pan.x) / zoom - node.x,
-            y: (e.clientY - pan.y) / zoom - node.y
-          };
+          dragOffset = { x: (e.clientX - pan.x) / zoom - node.x, y: (e.clientY - pan.y) / zoom - node.y };
         });
-
-        card.querySelector('[data-action="add-child"]').addEventListener('click', (e) => {
-          e.stopPropagation();
-          addChildNode(node.id);
-        });
-
+        card.querySelector('[data-action="add-child"]').addEventListener('click', (e) => { e.stopPropagation(); addChildNode(node.id); });
         const collapseBtn = card.querySelector('[data-action="toggle-collapse"]');
         if (collapseBtn) {
           collapseBtn.addEventListener('click', (e) => {
@@ -802,7 +2203,6 @@ on conflict do nothing;</pre>
             renderCanvas();
           });
         }
-
         nodesLayer.appendChild(card);
       }
     }
@@ -811,9 +2211,6 @@ on conflict do nothing;</pre>
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     }
 
-    // ==========================================
-    // 7. NODE OPERATIONS & AUTO-LAYOUT
-    // ==========================================
     function addChildNode(parentId) {
       const parent = currentMap.nodes[parentId];
       if (!parent) return;
@@ -821,18 +2218,9 @@ on conflict do nothing;</pre>
       const siblings = getChildren(parentId);
       const id = 'node_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
       currentMap.nodes[id] = {
-        id,
-        parentId,
-        title: 'Nueva Idea',
-        icon: '💡',
-        color: parent.color || '#38bdf8',
-        x: parent.x + 295,
-        y: parent.y + (siblings.length * 105),
-        notes: '',
-        links: [],
-        assets: [],
-        tasks: [],
-        collapsed: false
+        id, parentId, title: 'Nueva Idea', icon: '💡', color: parent.color || '#38bdf8',
+        x: parent.x + 295, y: parent.y + (siblings.length * 105),
+        notes: '', links: [], assets: [], tasks: [], collapsed: false
       };
       scheduleSave();
       selectNode(id);
@@ -846,14 +2234,10 @@ on conflict do nothing;</pre>
       function layoutSubtree(node, depth) {
         const children = node.collapsed ? [] : getChildren(node.id);
         node.x = 80 + depth * 305;
-        if (children.length === 0) {
-          node.y = currentY;
-          currentY += 125;
-        } else {
+        if (children.length === 0) { node.y = currentY; currentY += 125; }
+        else {
           children.forEach(c => layoutSubtree(c, depth + 1));
-          const firstY = children[0].y;
-          const lastY = children[children.length - 1].y;
-          node.y = (firstY + lastY) / 2;
+          node.y = (children[0].y + children[children.length - 1].y) / 2;
         }
       }
       roots.forEach(r => layoutSubtree(r, 0));
@@ -862,23 +2246,19 @@ on conflict do nothing;</pre>
     }
 
     // ==========================================
-    // 8. INSPECTOR PANEL & RECURSIVE TASK TREE
+    // 11. INSPECTOR PANEL & RECURSIVE TASKS
     // ==========================================
     const inspectorPanel = document.getElementById('inspectorPanel');
 
     async function selectNode(nodeId) {
       selectedNodeId = nodeId;
       const node = currentMap.nodes[nodeId];
-      if (!node) {
-        inspectorPanel.classList.add('hidden');
-        return;
-      }
+      if (!node) { inspectorPanel.classList.add('hidden'); return; }
       inspectorPanel.classList.remove('hidden');
       document.getElementById('inspectorBadge').textContent = node.icon || '💡';
       document.getElementById('nodeTitleInput').value = node.title || '';
       document.getElementById('nodeNotesInput').value = node.notes || '';
       document.getElementById('imageUrlInput').value = node.externalImageUrl || '';
-
       renderNodeLinks(node);
       await renderNodeAssets(node);
       renderNodeTasks(node);
@@ -891,16 +2271,8 @@ on conflict do nothing;</pre>
       (node.links || []).forEach((url, idx) => {
         const div = document.createElement('div');
         div.className = 'flex items-center justify-between bg-slate-800/80 px-2.5 py-1.5 rounded-lg text-xs';
-        div.innerHTML = `
-          <a href="${escapeHtml(url)}" target="_blank" class="text-sky-400 hover:underline truncate max-w-[210px]">${escapeHtml(url)}</a>
-          <button class="text-slate-400 hover:text-rose-400 ml-2">✕</button>
-        `;
-        div.querySelector('button').onclick = () => {
-          node.links.splice(idx, 1);
-          scheduleSave();
-          renderNodeLinks(node);
-          renderCanvas();
-        };
+        div.innerHTML = `<a href="${escapeHtml(url)}" target="_blank" class="text-sky-400 hover:underline truncate max-w-[210px]">${escapeHtml(url)}</a><button class="text-slate-400 hover:text-rose-400 ml-2">✕</button>`;
+        div.querySelector('button').onclick = () => { node.links.splice(idx, 1); scheduleSave(); renderNodeLinks(node); renderCanvas(); };
         container.appendChild(div);
       });
     }
@@ -913,30 +2285,23 @@ on conflict do nothing;</pre>
         const url = await getAssetObjectURL(asset.id);
         const isImg = asset.type && asset.type.startsWith('image/');
         const sizeKB = Math.round((asset.size || 0) / 1024);
-
         const card = document.createElement('div');
         card.className = 'p-2.5 rounded-xl bg-slate-800/90 border border-slate-700 flex items-center justify-between gap-2';
         card.innerHTML = `
           <div class="flex items-center gap-2.5 min-w-0">
             ${isImg && url ? `<img src="${url}" class="w-10 h-10 rounded object-cover shrink-0" />` : `<div class="w-10 h-10 rounded bg-slate-700 flex items-center justify-center text-base shrink-0">📄</div>`}
-            <div class="min-w-0">
-              <p class="text-xs font-medium text-white truncate">${escapeHtml(asset.name)}</p>
-              <p class="text-[10px] text-slate-400">${sizeKB} KB</p>
-            </div>
+            <div class="min-w-0"><p class="text-xs font-medium text-white truncate">${escapeHtml(asset.name)}</p><p class="text-[10px] text-slate-400">${sizeKB} KB</p></div>
           </div>
           <div class="flex items-center gap-1 shrink-0">
             <button data-act="view" class="px-2 py-1 bg-slate-700 hover:bg-sky-600 rounded text-[11px] text-white">Ver</button>
             <button data-act="del" class="p-1 text-slate-400 hover:text-rose-400 text-xs">✕</button>
           </div>
         `;
-
         card.querySelector('[data-act="view"]').onclick = () => openAssetPreview(asset, url);
         card.querySelector('[data-act="del"]').onclick = async () => {
           await dbDelete('assets', asset.id);
           node.assets.splice(i, 1);
-          scheduleSave();
-          renderNodeAssets(node);
-          renderCanvas();
+          scheduleSave(); renderNodeAssets(node); renderCanvas();
         };
         container.appendChild(card);
       }
@@ -948,152 +2313,113 @@ on conflict do nothing;</pre>
       const body = document.getElementById('previewBody');
       document.getElementById('previewTitle').textContent = asset.name;
       const dl = document.getElementById('previewDownloadBtn');
-      dl.href = url;
-      dl.download = asset.name;
-
-      if (asset.type && asset.type.startsWith('image/')) {
-        body.innerHTML = `<img src="${url}" class="max-w-full max-h-full rounded-lg shadow-lg" />`;
-      } else if (asset.type === 'application/pdf') {
-        body.innerHTML = `<iframe src="${url}" class="w-full h-full rounded-lg border-0"></iframe>`;
-      } else {
-        body.innerHTML = `<div class="text-center space-y-3">
-          <p class="text-sm text-slate-300">Archivo adjunto: <strong>${escapeHtml(asset.name)}</strong></p>
-          <a href="${url}" download="${escapeHtml(asset.name)}" class="inline-block px-4 py-2 bg-sky-600 rounded-lg text-xs font-medium text-white">Descargar Documento</a>
-        </div>`;
-      }
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      dl.href = url; dl.download = asset.name;
+      if (asset.type && asset.type.startsWith('image/')) body.innerHTML = `<img src="${url}" class="max-w-full max-h-full rounded-lg shadow-lg" />`;
+      else if (asset.type === 'application/pdf') body.innerHTML = `<iframe src="${url}" class="w-full h-full rounded-lg border-0"></iframe>`;
+      else body.innerHTML = `<div class="text-center space-y-3"><p class="text-sm text-slate-300">Archivo adjunto: <strong>${escapeHtml(asset.name)}</strong></p><a href="${url}" download="${escapeHtml(asset.name)}" class="inline-block px-4 py-2 bg-sky-600 rounded-lg text-xs font-medium text-white">Descargar Documento</a></div>`;
+      modal.classList.remove('hidden'); modal.classList.add('flex');
     }
 
-    // Recursive Multi-Level Task Tree Renderer
     function renderNodeTasks(node) {
       const container = document.getElementById('nodeTasksList');
       container.innerHTML = '';
-      node.tasks = node.tasks || [];
+      node.tasks = (node.tasks || []).map(normalizeTaskRecursive);
 
       function buildTaskTree(tasksArray, depth) {
         const wrapper = document.createElement('div');
-        wrapper.className = depth > 0 ? 'ml-4 pl-2.5 border-l border-slate-700/80 space-y-1.5 mt-1.5' : 'space-y-2';
+        wrapper.className = depth > 0 ? 'ml-3.5 pl-2 border-l border-slate-700/80 space-y-1.5 mt-1.5' : 'space-y-2';
 
         tasksArray.forEach((task, idx) => {
-          task.subtasks = task.subtasks || [];
           const hasSub = task.subtasks.length > 0;
           const hasLinkedMap = !!(task.linkedMapId && allMaps.some(m => m.id === task.linkedMapId));
           if (!hasLinkedMap && task.linkedMapId) task.linkedMapId = null;
+          const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
+          const extras = (task.assets.length + task.contacts.length + task.links.length);
 
           const itemCard = document.createElement('div');
           itemCard.className = `rounded-xl border p-2 transition ${hasLinkedMap ? 'bg-indigo-950/35 border-indigo-500/40' : 'bg-slate-800/75 border-slate-700/70'}`;
 
           itemCard.innerHTML = `
-            <div class="flex items-center justify-between gap-1.5">
+            <div class="flex items-center justify-between gap-1">
               <div class="flex items-center gap-1.5 flex-1 min-w-0">
-                ${hasSub ? `<button data-act="toggle" class="w-4 h-4 text-[10px] text-slate-400 hover:text-white shrink-0">${task.collapsed ? '▶' : '▼'}</button>` : `<span class="w-4 shrink-0"></span>`}
-                <input type="checkbox" ${task.done ? 'checked' : ''} class="rounded accent-sky-500 shrink-0 cursor-pointer" />
-                <input type="text" value="${escapeHtml(task.text)}" class="task-text-edit bg-transparent text-xs w-full focus:outline-none focus:bg-slate-900 px-1 py-0.5 rounded ${task.done ? 'line-through text-slate-500' : 'text-slate-100'}" />
+                ${hasSub ? `<button data-act="toggle" class="w-4 h-4 text-[10px] text-slate-400 hover:text-white shrink-0">${task.collapsed ? '▶' : '▼'}</button>` : `<span class="w-3 shrink-0"></span>`}
+                <input type="checkbox" ${task.status === 'done' ? 'checked' : ''} class="rounded accent-sky-500 shrink-0 cursor-pointer" />
+                <span class="px-1.5 py-0.2 rounded border text-[9px] font-bold shrink-0 ${catInfo.badgeCls}">${catInfo.icon}${task.status !== 'done' && task.flowNumber ? '#' + task.flowNumber : ''}</span>
+                <span data-act="edit-ficha" class="text-xs truncate cursor-pointer hover:text-sky-300 ${task.status === 'done' ? 'line-through text-slate-500' : 'text-slate-100'}">${escapeHtml(task.text)}</span>
               </div>
               <div class="flex items-center gap-1 shrink-0">
-                <button data-act="add-sub" title="Añadir subtarea" class="px-1.5 py-0.5 rounded bg-slate-700/80 hover:bg-sky-600 text-[10px] text-slate-200 hover:text-white font-medium">+Sub</button>
-                <button data-act="promote-map" title="${hasLinkedMap ? 'Abrir Mapa Mental Hijo' : 'Convertir en Mapa Mental Hijo'}" class="px-1.5 py-0.5 rounded ${hasLinkedMap ? 'bg-indigo-600 text-white' : 'bg-slate-700/80 hover:bg-indigo-600 text-indigo-300 hover:text-white'} text-[10px] font-medium flex items-center gap-0.5">
-                  <span>🧠</span>${hasLinkedMap ? '<span>Abrir</span>' : ''}
-                </button>
-                <button data-act="del" title="Eliminar tarea" class="p-1 text-slate-400 hover:text-rose-400 text-xs">✕</button>
+                ${extras > 0 ? `<span title="Tiene adjuntos/contactos/enlaces" class="text-[10px] text-emerald-400">📎${extras}</span>` : ''}
+                <button data-act="edit-ficha" title="Abrir Ficha Completa (Kanban, Adjuntos, Contactos)" class="px-1.5 py-0.5 rounded bg-sky-600/25 hover:bg-sky-600 text-[10px] text-sky-300 hover:text-white">Ficha</button>
+                <button data-act="add-sub" title="Añadir subtarea" class="px-1.5 py-0.5 rounded bg-slate-700/80 hover:bg-sky-600 text-[10px] text-slate-200">+Sub</button>
+                <button data-act="promote-map" title="${hasLinkedMap ? 'Abrir Mapa Hijo' : 'Convertir en Mapa Hijo'}" class="px-1.5 py-0.5 rounded ${hasLinkedMap ? 'bg-indigo-600 text-white' : 'bg-slate-700/80 hover:bg-indigo-600 text-indigo-300 hover:text-white'} text-[10px]">🧠</button>
+                <button data-act="del" class="p-0.5 text-slate-400 hover:text-rose-400 text-xs">✕</button>
               </div>
             </div>
-            <div data-slot="sub-input" class="hidden mt-2 flex gap-1 pl-5">
+            <div data-slot="sub-input" class="hidden mt-2 flex gap-1 pl-4">
               <input type="text" placeholder="Escribir subtarea..." class="flex-1 bg-slate-900 border border-slate-700 rounded px-2 py-1 text-[11px] text-white focus:outline-none focus:border-sky-500" />
               <button class="px-2 py-1 bg-sky-600 hover:bg-sky-500 rounded text-[11px] text-white font-medium">OK</button>
             </div>
           `;
 
-          // Checkbox manual completion (Point 2: strictly manual)
           itemCard.querySelector('input[type="checkbox"]').onchange = (e) => {
+            task.status = e.target.checked ? 'done' : 'pending';
             task.done = e.target.checked;
-            scheduleSave();
+            recalculateCategoryNumbers();
+            saveAllModifiedMaps();
             renderNodeTasks(node);
             renderCanvas();
           };
 
-          // Inline task title edit
-          itemCard.querySelector('.task-text-edit').oninput = (e) => {
-            task.text = e.target.value;
-            scheduleSave();
-          };
+          itemCard.querySelectorAll('[data-act="edit-ficha"]').forEach(el => {
+            el.onclick = () => openTaskEditor(task, currentMap, node, tasksArray);
+          });
 
-          // Toggle collapse subtasks
           const toggleBtn = itemCard.querySelector('[data-act="toggle"]');
-          if (toggleBtn) {
-            toggleBtn.onclick = () => {
-              task.collapsed = !task.collapsed;
-              scheduleSave();
-              renderNodeTasks(node);
-            };
-          }
+          if (toggleBtn) toggleBtn.onclick = () => { task.collapsed = !task.collapsed; scheduleSave(); renderNodeTasks(node); };
 
-          // Add Subtask inline prompt
-          const subInputSlot = itemCard.querySelector('[data-slot="sub-input"]');
-          const subTextField = subInputSlot.querySelector('input');
-          const subOkBtn = subInputSlot.querySelector('button');
-
+          const subSlot = itemCard.querySelector('[data-slot="sub-input"]');
+          const subField = subSlot.querySelector('input');
           itemCard.querySelector('[data-act="add-sub"]').onclick = () => {
-            subInputSlot.classList.toggle('hidden');
-            if (!subInputSlot.classList.contains('hidden')) subTextField.focus();
+            subSlot.classList.toggle('hidden');
+            if (!subSlot.classList.contains('hidden')) subField.focus();
           };
-
-          const commitSubtask = () => {
-            const val = subTextField.value.trim();
+          const commitSub = () => {
+            const val = subField.value.trim();
             if (!val) return;
             task.collapsed = false;
-            task.subtasks.push({
-              id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-              text: val,
-              done: false,
-              collapsed: false,
-              linkedMapId: null,
-              subtasks: []
-            });
+            task.subtasks.push(createTaskObject(val, { category: task.category }));
+            recalculateCategoryNumbers();
             scheduleSave();
             renderNodeTasks(node);
             renderCanvas();
           };
+          subSlot.querySelector('button').onclick = commitSub;
+          subField.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); commitSub(); } };
 
-          subOkBtn.onclick = commitSubtask;
-          subTextField.onkeydown = (e) => {
-            if (e.key === 'Enter') { e.preventDefault(); commitSubtask(); }
-          };
-
-          // Promote Task -> Child Mind Map (Option A)
-          itemCard.querySelector('[data-act="promote-map"]').onclick = () => {
-            promoteTaskToChildMap(task, node.id);
-          };
-
-          // Delete Task
+          itemCard.querySelector('[data-act="promote-map"]').onclick = () => promoteTaskToChildMap(task, node.id);
           itemCard.querySelector('[data-act="del"]').onclick = () => {
             tasksArray.splice(idx, 1);
+            recalculateCategoryNumbers();
             scheduleSave();
             renderNodeTasks(node);
             renderCanvas();
           };
 
-          if (hasSub && !task.collapsed) {
-            itemCard.appendChild(buildTaskTree(task.subtasks, depth + 1));
-          }
-
+          if (hasSub && !task.collapsed) itemCard.appendChild(buildTaskTree(task.subtasks, depth + 1));
           wrapper.appendChild(itemCard);
         });
-
         return wrapper;
       }
 
-      if (node.tasks.length === 0) {
-        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No hay tareas en este nodo todavía.</p>`;
+      if (!node.tasks.length) {
+        container.innerHTML = `<p class="text-xs text-slate-500 text-center py-4">No hay tareas en este nodo.</p>`;
         return;
       }
-
       container.appendChild(buildTaskTree(node.tasks, 0));
     }
 
     // ==========================================
-    // 9. HIERARCHICAL MULTI-MAP SIDEBAR
+    // 12. HIERARCHICAL MULTI-MAP SIDEBAR
     // ==========================================
     function renderMapsSidebar() {
       const query = document.getElementById('searchMapsInput').value.toLowerCase().trim();
@@ -1115,42 +2441,31 @@ on conflict do nothing;</pre>
           </div>
           ${allMaps.length > 1 ? `<button title="Eliminar mapa" class="p-1 text-slate-500 hover:text-rose-400 text-xs shrink-0">✕</button>` : ''}
         `;
-
-        item.onclick = (e) => {
-          if (e.target.closest('button')) return;
-          loadMap(map.id);
-        };
-
+        item.onclick = (e) => { if (!e.target.closest('button')) loadMap(map.id); };
         const delBtn = item.querySelector('button');
         if (delBtn) {
           delBtn.onclick = async (e) => {
             e.stopPropagation();
             await dbDelete('maps', map.id);
             allMaps = allMaps.filter(m => m.id !== map.id);
+            recalculateCategoryNumbers();
             if (currentMap.id === map.id) await loadMap(allMaps[0].id);
             else renderMapsSidebar();
             updateStorageStats();
           };
         }
-
         container.appendChild(item);
-
-        // Render child maps recursively
-        const childMaps = allMaps
-          .filter(m => m.parentMapId === map.id)
-          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
-        childMaps.forEach(cm => renderMapItem(cm, depth + 1));
+        allMaps.filter(m => m.parentMapId === map.id)
+          .sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0))
+          .forEach(cm => renderMapItem(cm, depth + 1));
       }
 
       if (query) {
-        allMaps
-          .filter(m => m.title.toLowerCase().includes(query))
-          .forEach(m => renderMapItem(m, 0));
+        allMaps.filter(m => m.title.toLowerCase().includes(query)).forEach(m => renderMapItem(m, 0));
       } else {
-        const rootMaps = allMaps
-          .filter(m => !m.parentMapId || !allMaps.some(p => p.id === m.parentMapId))
-          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-        rootMaps.forEach(rm => renderMapItem(rm, 0));
+        allMaps.filter(m => !m.parentMapId || !allMaps.some(p => p.id === m.parentMapId))
+          .sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))
+          .forEach(rm => renderMapItem(rm, 0));
       }
     }
 
@@ -1163,12 +2478,16 @@ on conflict do nothing;</pre>
       selectedNodeId = initialNodeId || null;
       renderMapsSidebar();
       renderBreadcrumbs();
-      if (selectedNodeId) await selectNode(selectedNodeId);
-      else renderCanvas();
+      if (activeWorkspaceMode === 'map') {
+        if (selectedNodeId) await selectNode(selectedNodeId);
+        else renderCanvas();
+      } else {
+        refreshActiveViews();
+      }
     }
 
     // ==========================================
-    // 10. .MINDFLOW NETWORK EXPORT & IMPORT (POINT 3)
+    // 13. .MINDFLOW NETWORK EXPORT & IMPORT
     // ==========================================
     document.getElementById('exportZipBtn').addEventListener('click', async () => {
       if (!currentMap || typeof JSZip === 'undefined') return;
@@ -1176,18 +2495,14 @@ on conflict do nothing;</pre>
       const networkIds = getDescendantMapIds(currentMap.id);
       const networkMaps = networkIds.map(id => allMaps.find(m => m.id === id)).filter(Boolean);
 
-      zip.file('network.json', JSON.stringify({
-        version: 2,
-        rootMapId: currentMap.id,
-        maps: networkMaps
-      }, null, 2));
-
+      zip.file('network.json', JSON.stringify({ version: 3, rootMapId: currentMap.id, maps: networkMaps }, null, 2));
       const assetsFolder = zip.folder('assets');
       const exportedAssets = new Set();
 
       for (const m of networkMaps) {
         for (const node of Object.values(m.nodes || {})) {
-          for (const asset of (node.assets || [])) {
+          const allNodeAssets = [...(node.assets || []), ...Array.from(collectAssetsFromTasks(node.tasks || []))];
+          for (const asset of allNodeAssets) {
             if (exportedAssets.has(asset.id)) continue;
             const rec = await dbGet('assets', asset.id);
             if (rec && rec.blob) {
@@ -1209,14 +2524,14 @@ on conflict do nothing;</pre>
     document.getElementById('importFileInput').addEventListener('change', async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-
       if (file.name.endsWith('.json')) {
-        const text = await file.text();
-        const parsed = JSON.parse(text);
+        const parsed = JSON.parse(await file.text());
         if (parsed && parsed.nodes) {
           parsed.id = 'map_' + Date.now();
           await dbPut('maps', parsed);
           allMaps.push(parsed);
+          normalizeAllMaps();
+          recalculateCategoryNumbers();
           await loadMap(parsed.id);
         }
       } else {
@@ -1224,60 +2539,50 @@ on conflict do nothing;</pre>
         const netFile = zip.file('network.json');
         const legacyMapFile = zip.file('map.json');
 
+        const importAssetsForList = async (assetList) => {
+          for (const asset of (assetList || [])) {
+            const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
+            if (zipEntry) {
+              const blob = await zipEntry.async('blob');
+              await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
+            }
+          }
+        };
+
         if (netFile) {
           const netData = JSON.parse(await netFile.async('text'));
           const idRemap = {};
-          for (const m of (netData.maps || [])) {
-            idRemap[m.id] = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
-          }
-
+          for (const m of (netData.maps || [])) idRemap[m.id] = 'map_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
           function remapTaskLinks(tasks = []) {
             for (const t of tasks) {
-              if (t.linkedMapId && idRemap[t.linkedMapId]) {
-                t.linkedMapId = idRemap[t.linkedMapId];
-              }
+              if (t.linkedMapId && idRemap[t.linkedMapId]) t.linkedMapId = idRemap[t.linkedMapId];
               if (t.subtasks) remapTaskLinks(t.subtasks);
             }
           }
-
           for (const m of (netData.maps || [])) {
             const oldId = m.id;
             m.id = idRemap[oldId];
             m.parentMapId = (m.parentMapId && idRemap[m.parentMapId]) ? idRemap[m.parentMapId] : null;
-
             for (const node of Object.values(m.nodes || {})) {
               remapTaskLinks(node.tasks || []);
-              for (const asset of (node.assets || [])) {
-                const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
-                if (zipEntry) {
-                  const blob = await zipEntry.async('blob');
-                  await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
-                }
-              }
+              await importAssetsForList(node.assets);
+              await importAssetsForList(Array.from(collectAssetsFromTasks(node.tasks || [])));
             }
             await dbPut('maps', m);
             allMaps.push(m);
           }
-
-          const newRootId = idRemap[netData.rootMapId] || allMaps[allMaps.length - 1].id;
-          await loadMap(newRootId);
+          normalizeAllMaps();
+          recalculateCategoryNumbers();
+          await loadMap(idRemap[netData.rootMapId] || allMaps[allMaps.length - 1].id);
         } else if (legacyMapFile) {
           const mapData = JSON.parse(await legacyMapFile.async('text'));
           mapData.id = 'map_' + Date.now();
-          for (const node of Object.values(mapData.nodes)) {
-            for (const asset of (node.assets || [])) {
-              const zipEntry = zip.file(`assets/${asset.id}_${asset.name}`);
-              if (zipEntry) {
-                const blob = await zipEntry.async('blob');
-                await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob });
-              }
-            }
-          }
+          for (const node of Object.values(mapData.nodes)) await importAssetsForList(node.assets);
           await dbPut('maps', mapData);
           allMaps.push(mapData);
+          normalizeAllMaps();
+          recalculateCategoryNumbers();
           await loadMap(mapData.id);
-        } else {
-          alert('Archivo .mindflow inválido');
         }
       }
       updateStorageStats();
@@ -1285,14 +2590,13 @@ on conflict do nothing;</pre>
     });
 
     // ==========================================
-    // 11. SUPABASE CLOUD SYNC (OPTIONAL HYBRID)
+    // 14. SUPABASE CLOUD SYNC
     // ==========================================
     const cloudModal = document.getElementById('cloudModal');
     document.getElementById('cloudSyncBtn').onclick = () => {
       document.getElementById('sbUrlInput').value = localStorage.getItem('mf_sb_url') || '';
       document.getElementById('sbKeyInput').value = localStorage.getItem('mf_sb_key') || '';
-      cloudModal.classList.remove('hidden');
-      cloudModal.classList.add('flex');
+      cloudModal.classList.remove('hidden'); cloudModal.classList.add('flex');
     };
     document.getElementById('closeCloudModalBtn').onclick = () => cloudModal.classList.add('hidden');
 
@@ -1307,101 +2611,77 @@ on conflict do nothing;</pre>
       localStorage.setItem('mf_sb_url', document.getElementById('sbUrlInput').value.trim());
       localStorage.setItem('mf_sb_key', document.getElementById('sbKeyInput').value.trim());
       const msg = document.getElementById('cloudStatusMsg');
-      msg.textContent = 'Credenciales guardadas localmente.';
-      msg.classList.remove('hidden');
+      msg.textContent = 'Credenciales guardadas localmente.'; msg.classList.remove('hidden');
     };
 
     document.getElementById('pushCloudBtn').onclick = async () => {
       const sb = getSupabaseClient();
       const msg = document.getElementById('cloudStatusMsg');
       if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
-      msg.textContent = 'Subiendo toda la red de mapas y adjuntos...';
-      msg.classList.remove('hidden');
-
+      msg.textContent = 'Subiendo toda la red y adjuntos...'; msg.classList.remove('hidden');
       for (const m of allMaps) {
         for (const node of Object.values(m.nodes || {})) {
-          for (const asset of (node.assets || [])) {
+          const assets = [...(node.assets || []), ...Array.from(collectAssetsFromTasks(node.tasks || []))];
+          for (const asset of assets) {
             const rec = await dbGet('assets', asset.id);
-            if (rec && rec.blob) {
-              await sb.storage.from('mindflow-assets').upload(`${m.id}/${asset.id}_${asset.name}`, rec.blob, { upsert: true });
-            }
+            if (rec && rec.blob) await sb.storage.from('mindflow-assets').upload(`${m.id}/${asset.id}_${asset.name}`, rec.blob, { upsert: true });
           }
         }
-        const { error } = await sb.from('mindflow_maps').upsert({
-          id: m.id,
-          title: m.title,
-          data: m,
-          updated_at: new Date().toISOString()
-        });
+        const { error } = await sb.from('mindflow_maps').upsert({ id: m.id, title: m.title, data: m, updated_at: new Date().toISOString() });
         if (error) { msg.textContent = `Error: ${error.message}`; return; }
       }
-      msg.textContent = `✅ ${allMaps.length} mapa(s) de la red sincronizados en la nube.`;
+      msg.textContent = `✅ ${allMaps.length} mapa(s) sincronizados en la nube.`;
     };
 
     document.getElementById('pullCloudBtn').onclick = async () => {
       const sb = getSupabaseClient();
       const msg = document.getElementById('cloudStatusMsg');
       if (!sb) { alert('Introduce URL y Anon Key de Supabase'); return; }
-      msg.textContent = 'Descargando red de mapas desde Supabase...';
-      msg.classList.remove('hidden');
-
+      msg.textContent = 'Descargando red desde Supabase...'; msg.classList.remove('hidden');
       const { data, error } = await sb.from('mindflow_maps').select('*');
       if (error) { msg.textContent = `Error: ${error.message}`; return; }
-
       for (const row of (data || [])) {
         const remoteMap = row.data;
         for (const node of Object.values(remoteMap.nodes || {})) {
-          for (const asset of (node.assets || [])) {
+          const assets = [...(node.assets || []), ...Array.from(collectAssetsFromTasks(node.tasks || []))];
+          for (const asset of assets) {
             const existing = await dbGet('assets', asset.id);
             if (!existing) {
               const { data: fileBlob } = await sb.storage.from('mindflow-assets').download(`${remoteMap.id}/${asset.id}_${asset.name}`);
-              if (fileBlob) {
-                await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob: fileBlob });
-              }
+              if (fileBlob) await dbPut('assets', { id: asset.id, name: asset.name, type: asset.type, blob: fileBlob });
             }
           }
         }
         await dbPut('maps', remoteMap);
       }
-
       allMaps = await dbGetAll('maps');
+      normalizeAllMaps();
+      recalculateCategoryNumbers();
       if (allMaps.length > 0) await loadMap(allMaps[0].id);
       updateStorageStats();
-      msg.textContent = `✅ ${(data || []).length} mapa(s) descargados desde la nube.`;
+      msg.textContent = `✅ ${(data || []).length} mapa(s) descargados.`;
     };
 
     // ==========================================
-    // 12. EVENT LISTENERS & INITIALIZATION
+    // 15. GENERAL EVENTS & BOOTSTRAP
     // ==========================================
     canvasViewport.addEventListener('pointerdown', (e) => {
       if (e.target === canvasViewport || e.target === canvasWorld || e.target === connectionsLayer) {
-        isPanning = true;
-        panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
+        isPanning = true; panStart = { x: e.clientX - pan.x, y: e.clientY - pan.y };
       }
     });
-
     window.addEventListener('pointermove', (e) => {
-      if (isPanning) {
-        pan.x = e.clientX - panStart.x;
-        pan.y = e.clientY - panStart.y;
-        updateTransform();
-      } else if (draggingNode) {
+      if (isPanning) { pan.x = e.clientX - panStart.x; pan.y = e.clientY - panStart.y; updateTransform(); }
+      else if (draggingNode) {
         draggingNode.x = Math.round((e.clientX - pan.x) / zoom - dragOffset.x);
         draggingNode.y = Math.round((e.clientY - pan.y) / zoom - dragOffset.y);
-        renderCanvas();
-        scheduleSave();
+        renderCanvas(); scheduleSave();
       }
     });
-
-    window.addEventListener('pointerup', () => {
-      isPanning = false;
-      draggingNode = null;
-    });
-
+    window.addEventListener('pointerup', () => { isPanning = false; draggingNode = null; });
     canvasViewport.addEventListener('wheel', (e) => {
       e.preventDefault();
-      const factor = e.deltaY < 0 ? 1.08 : 0.92;
-      zoom = Math.min(2.2, Math.max(0.35, zoom * factor));
+      zoom = Math.min(2.2, Math.max(0.35, zoom * (e.deltaY < 0 ? 1.08 : 0.92)));
       updateTransform();
     }, { passive: false });
 
@@ -1409,152 +2689,86 @@ on conflict do nothing;</pre>
     document.getElementById('zoomOutBtn').onclick = () => { zoom = Math.max(0.35, zoom - 0.15); updateTransform(); };
     document.getElementById('centerViewBtn').onclick = () => { pan = { x: 140, y: 120 }; zoom = 1; updateTransform(); };
     document.getElementById('autoLayoutBtn').onclick = autoLayoutTree;
-    document.getElementById('addChildQuickBtn').onclick = () => {
-      if (selectedNodeId) addChildNode(selectedNodeId);
-    };
-
-    document.getElementById('toggleSidebarBtn').onclick = () => {
-      document.getElementById('mapsSidebar').classList.toggle('hidden');
-    };
+    document.getElementById('addChildQuickBtn').onclick = () => { if (selectedNodeId) addChildNode(selectedNodeId); };
+    document.getElementById('toggleSidebarBtn').onclick = () => document.getElementById('mapsSidebar').classList.toggle('hidden');
 
     document.getElementById('newMapBtn').onclick = async () => {
       const m = createDefaultMap(`Mapa Raíz #${allMaps.length + 1}`);
       await dbPut('maps', m);
       allMaps.push(m);
+      recalculateCategoryNumbers();
       await loadMap(m.id);
       updateStorageStats();
     };
-
     document.getElementById('searchMapsInput').oninput = renderMapsSidebar;
-
-    document.getElementById('mapTitleInput').oninput = (e) => {
-      if (!currentMap) return;
-      currentMap.title = e.target.value;
-      scheduleSave();
-    };
-
-    document.getElementById('nodeTitleInput').oninput = (e) => {
-      const n = currentMap.nodes[selectedNodeId];
-      if (!n) return;
-      n.title = e.target.value;
-      scheduleSave();
-      renderCanvas();
-    };
-
-    document.getElementById('nodeNotesInput').oninput = (e) => {
-      const n = currentMap.nodes[selectedNodeId];
-      if (!n) return;
-      n.notes = e.target.value;
-      scheduleSave();
-      renderCanvas();
-    };
+    document.getElementById('mapTitleInput').oninput = (e) => { if (currentMap) { currentMap.title = e.target.value; scheduleSave(); } };
+    document.getElementById('nodeTitleInput').oninput = (e) => { const n = currentMap.nodes[selectedNodeId]; if (n) { n.title = e.target.value; scheduleSave(); renderCanvas(); } };
+    document.getElementById('nodeNotesInput').oninput = (e) => { const n = currentMap.nodes[selectedNodeId]; if (n) { n.notes = e.target.value; scheduleSave(); renderCanvas(); } };
 
     document.querySelectorAll('.emoji-opt').forEach(btn => {
-      btn.onclick = () => {
-        const n = currentMap.nodes[selectedNodeId];
-        if (!n) return;
-        n.icon = btn.textContent;
-        document.getElementById('inspectorBadge').textContent = n.icon;
-        scheduleSave();
-        renderCanvas();
-      };
+      btn.onclick = () => { const n = currentMap.nodes[selectedNodeId]; if (n) { n.icon = btn.textContent; document.getElementById('inspectorBadge').textContent = n.icon; scheduleSave(); renderCanvas(); } };
     });
-
     document.querySelectorAll('.color-opt').forEach(btn => {
-      btn.onclick = () => {
-        const n = currentMap.nodes[selectedNodeId];
-        if (!n) return;
-        n.color = btn.dataset.color;
-        scheduleSave();
-        renderCanvas();
-      };
+      btn.onclick = () => { const n = currentMap.nodes[selectedNodeId]; if (n) { n.color = btn.dataset.color; scheduleSave(); renderCanvas(); } };
     });
-
     document.getElementById('addLinkBtn').onclick = () => {
-      const n = currentMap.nodes[selectedNodeId];
-      const inp = document.getElementById('newLinkInput');
+      const n = currentMap.nodes[selectedNodeId]; const inp = document.getElementById('newLinkInput');
       if (!n || !inp.value.trim()) return;
-      n.links = n.links || [];
-      n.links.push(inp.value.trim());
-      inp.value = '';
-      scheduleSave();
-      renderNodeLinks(n);
-      renderCanvas();
+      n.links = n.links || []; n.links.push(inp.value.trim()); inp.value = '';
+      scheduleSave(); renderNodeLinks(n); renderCanvas();
     };
-
     document.getElementById('assetUploadInput').onchange = async (e) => {
-      const n = currentMap.nodes[selectedNodeId];
-      if (!n) return;
+      const n = currentMap.nodes[selectedNodeId]; if (!n) return;
       n.assets = n.assets || [];
       for (const file of e.target.files) {
         const assetId = 'asset_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         await dbPut('assets', { id: assetId, name: file.name, type: file.type, blob: file });
         n.assets.push({ id: assetId, name: file.name, type: file.type, size: file.size });
       }
-      scheduleSave();
-      await renderNodeAssets(n);
-      await renderCanvas();
-      updateStorageStats();
-      e.target.value = '';
+      scheduleSave(); await renderNodeAssets(n); await renderCanvas(); updateStorageStats(); e.target.value = '';
     };
-
     document.getElementById('addImageUrlBtn').onclick = () => {
-      const n = currentMap.nodes[selectedNodeId];
-      const inp = document.getElementById('imageUrlInput');
-      if (!n) return;
-      n.externalImageUrl = inp.value.trim();
-      scheduleSave();
-      renderCanvas();
+      const n = currentMap.nodes[selectedNodeId]; const inp = document.getElementById('imageUrlInput');
+      if (n) { n.externalImageUrl = inp.value.trim(); scheduleSave(); renderCanvas(); }
     };
 
-    const addRootTaskAction = () => {
+    // Create rich task directly opening the Execution Cockpit
+    document.getElementById('createRichTaskBtn').onclick = () => {
       const n = currentMap.nodes[selectedNodeId];
-      const inp = document.getElementById('newTaskInput');
-      if (!n || !inp.value.trim()) return;
+      if (!n) return;
       n.tasks = n.tasks || [];
-      n.tasks.push({
-        id: 't_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        text: inp.value.trim(),
-        done: false,
-        collapsed: false,
-        linkedMapId: null,
-        subtasks: []
-      });
-      inp.value = '';
+      const t = createTaskObject('Nueva Tarea', { category: 'priority', dueDate: getLocalDateStr(0) });
+      n.tasks.push(t);
+      recalculateCategoryNumbers();
       scheduleSave();
       renderNodeTasks(n);
       renderCanvas();
+      openTaskEditor(t, currentMap, n, n.tasks);
     };
 
-    document.getElementById('addTaskBtn').onclick = addRootTaskAction;
-    document.getElementById('newTaskInput').onkeydown = (e) => {
-      if (e.key === 'Enter') { e.preventDefault(); addRootTaskAction(); }
+    const addQuickTaskAction = () => {
+      const n = currentMap.nodes[selectedNodeId]; const inp = document.getElementById('newTaskInput');
+      if (!n || !inp.value.trim()) return;
+      n.tasks = n.tasks || [];
+      n.tasks.push(createTaskObject(inp.value.trim()));
+      inp.value = '';
+      recalculateCategoryNumbers();
+      scheduleSave(); renderNodeTasks(n); renderCanvas();
     };
+    document.getElementById('addTaskBtn').onclick = addQuickTaskAction;
+    document.getElementById('newTaskInput').onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); addQuickTaskAction(); } };
 
     document.getElementById('deleteNodeBtn').onclick = () => {
       if (!selectedNodeId || !currentMap.nodes[selectedNodeId]) return;
-      if (!currentMap.nodes[selectedNodeId].parentId) {
-        alert('No se puede eliminar el nodo raíz del mapa.');
-        return;
-      }
-      function deleteRecursive(id) {
-        getChildren(id).forEach(c => deleteRecursive(c.id));
-        delete currentMap.nodes[id];
-      }
-      const parentId = currentMap.nodes[selectedNodeId].parentId;
-      deleteRecursive(selectedNodeId);
-      scheduleSave();
-      selectNode(parentId);
-      renderCanvas();
+      if (!currentMap.nodes[selectedNodeId].parentId) { alert('No se puede eliminar el nodo raíz.'); return; }
+      function delRec(id) { getChildren(id).forEach(c => delRec(c.id)); delete currentMap.nodes[id]; }
+      const pId = currentMap.nodes[selectedNodeId].parentId;
+      delRec(selectedNodeId);
+      recalculateCategoryNumbers();
+      scheduleSave(); selectNode(pId); renderCanvas();
     };
-
-    document.getElementById('closeInspectorBtn').onclick = () => {
-      inspectorPanel.classList.add('hidden');
-    };
-
-    document.getElementById('closePreviewBtn').onclick = () => {
-      document.getElementById('previewModal').classList.add('hidden');
-    };
+    document.getElementById('closeInspectorBtn').onclick = () => inspectorPanel.classList.add('hidden');
+    document.getElementById('closePreviewBtn').onclick = () => document.getElementById('previewModal').classList.add('hidden');
 
     document.querySelectorAll('.inspector-tab').forEach(tab => {
       tab.onclick = () => {
@@ -1564,7 +2778,6 @@ on conflict do nothing;</pre>
         });
         tab.classList.add('text-sky-400', 'border-b-2', 'border-sky-400');
         tab.classList.remove('text-slate-400');
-
         ['general', 'media', 'tasks'].forEach(name => {
           document.getElementById(`tab-${name}`).classList.toggle('hidden', tab.dataset.tab !== name);
         });
@@ -1572,16 +2785,12 @@ on conflict do nothing;</pre>
     });
 
     window.addEventListener('keydown', (e) => {
-      if (['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-      if (e.key === 'Tab' && selectedNodeId) {
-        e.preventDefault();
-        addChildNode(selectedNodeId);
-      } else if (e.key === 'Enter' && selectedNodeId) {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) return;
+      if (activeWorkspaceMode !== 'map') return;
+      if (e.key === 'Tab' && selectedNodeId) { e.preventDefault(); addChildNode(selectedNodeId); }
+      else if (e.key === 'Enter' && selectedNodeId) {
         const curr = currentMap.nodes[selectedNodeId];
-        if (curr && curr.parentId) {
-          e.preventDefault();
-          addChildNode(curr.parentId);
-        }
+        if (curr && curr.parentId) { e.preventDefault(); addChildNode(curr.parentId); }
       }
     });
 
@@ -1594,9 +2803,15 @@ on conflict do nothing;</pre>
         await dbPut('maps', initial);
         allMaps.push(initial);
       }
+      normalizeAllMaps();
+      recalculateCategoryNumbers();
       await loadMap(allMaps[0].id);
       updateTransform();
       updateStorageStats();
+      // Auto local notification on startup if already granted and tasks exist for today
+      if ('Notification' in window && Notification.permission === 'granted' && getTodayDigestEntries().length > 0) {
+        triggerLocalNotification(false);
+      }
     })();
   </script>
 </body>
