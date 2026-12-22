@@ -1,0 +1,8 @@
+{
+  "appId": "com.rubendevelopers.mindflow",
+  "appName": "MindFlow Studio",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": true
+  }
+}
