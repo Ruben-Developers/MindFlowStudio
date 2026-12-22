@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MindFlow Studio v4 — Proyectos, Mapas, Kanban, Calendario & DAFO</title>
+  <title>MindFlow Studio v5.0 — Proyectos, Mapas, Kanban, Calendario & DAFO</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -39,6 +39,122 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 999px; }
     ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.45); }
+
+    
+    /* ========================================== */
+    /* LIGHT THEME (TEMA CLARO SUAVE Y MODERNO)   */
+    /* ========================================== */
+    body.theme-light, body.theme-light html {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+    body.theme-light .canvas-grid {
+      background-color: #f8fafc !important;
+      background-image: radial-gradient(rgba(100, 116, 139, 0.22) 1.25px, transparent 1.25px) !important;
+    }
+    body.theme-light header,
+    body.theme-light aside,
+    body.theme-light #breadcrumbBar,
+    body.theme-light #kanbanWorkspaceView,
+    body.theme-light #calendarWorkspaceView,
+    body.theme-light #swotWorkspaceView {
+      background-color: #f8fafc !important;
+      color: #0f172a !important;
+    }
+    body.theme-light header,
+    body.theme-light aside {
+      background-color: #ffffff !important;
+    }
+    body.theme-light .bg-slate-950,
+    body.theme-light .bg-slate-950\/90,
+    body.theme-light .bg-slate-950\/85,
+    body.theme-light .bg-slate-950\/80,
+    body.theme-light .bg-slate-950\/70,
+    body.theme-light .bg-slate-950\/60,
+    body.theme-light .bg-slate-950\/50,
+    body.theme-light .bg-slate-950\/40 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .bg-slate-900,
+    body.theme-light .bg-slate-900\/95,
+    body.theme-light .bg-slate-900\/90,
+    body.theme-light .bg-slate-900\/80,
+    body.theme-light .bg-slate-900\/75,
+    body.theme-light .bg-slate-900\/70,
+    body.theme-light .bg-slate-900\/50 {
+      background-color: #ffffff !important;
+    }
+    body.theme-light .bg-slate-800,
+    body.theme-light .bg-slate-800\/90,
+    body.theme-light .bg-slate-800\/80,
+    body.theme-light .bg-slate-800\/75,
+    body.theme-light .bg-slate-800\/70,
+    body.theme-light .bg-slate-800\/50,
+    body.theme-light .bg-slate-800\/40 {
+      background-color: #f1f5f9 !important;
+    }
+    body.theme-light .hover\:bg-slate-800:hover,
+    body.theme-light .hover\:bg-slate-700:hover {
+      background-color: #e2e8f0 !important;
+    }
+    body.theme-light .border-slate-800,
+    body.theme-light .border-slate-800\/90,
+    body.theme-light .border-slate-800\/80,
+    body.theme-light .border-slate-800\/70,
+    body.theme-light .border-slate-700,
+    body.theme-light .border-slate-700\/90,
+    body.theme-light .border-slate-700\/80,
+    body.theme-light .border-slate-700\/70,
+    body.theme-light .border-slate-900 {
+      border-color: #cbd5e1 !important;
+    }
+    body.theme-light .text-white {
+      color: #0f172a !important;
+    }
+    body.theme-light .bg-sky-600.text-white,
+    body.theme-light .bg-indigo-600.text-white,
+    body.theme-light .bg-emerald-600.text-white,
+    body.theme-light .bg-amber-600.text-white,
+    body.theme-light .from-sky-500.text-white,
+    body.theme-light .from-sky-600.text-white,
+    body.theme-light [style*="background:#"].text-white,
+    body.theme-light [style*="background: #"].text-white {
+      color: #ffffff !important;
+    }
+    body.theme-light .text-slate-100,
+    body.theme-light .text-slate-200 {
+      color: #1e293b !important;
+    }
+    body.theme-light .text-slate-300 {
+      color: #334155 !important;
+    }
+    body.theme-light .text-slate-400,
+    body.theme-light .text-slate-500 {
+      color: #64748b !important;
+    }
+    body.theme-light input,
+    body.theme-light select,
+    body.theme-light textarea {
+      color: #0f172a !important;
+    }
+    body.theme-light .node-card {
+      background-color: #ffffff !important;
+      box-shadow: 0 4px 14px -3px rgba(15, 23, 42, 0.12);
+    }
+    body.theme-light .node-card:hover {
+      box-shadow: 0 10px 24px -4px rgba(15, 23, 42, 0.18);
+    }
+    body.theme-light .kanban-card {
+      background-color: #ffffff !important;
+      box-shadow: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+    }
+    body.theme-light .bg-sky-950\/35,
+    body.theme-light .bg-sky-950\/30 {
+      background-color: #e0f2fe !important;
+    }
+    body.theme-light .bg-indigo-950\/35 {
+      background-color: #eef2ff !important;
+    }
 
     /* Print Studio Styles */
     #printArea { display: none; }
@@ -81,7 +197,8 @@
           <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20 shrink-0">
             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
           </div>
-          <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[110px] sm:max-w-[170px] truncate" />
+          <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[100px] sm:max-w-[160px] truncate" />
+          <span id="appVersionBadge" title="Versión actual de MindFlow Studio" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 text-[10px] font-bold font-mono shrink-0">v5.0</span>
           <span id="saveStatusBadge" class="hidden 2xl:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado
           </span>
@@ -108,6 +225,10 @@
       <div class="flex items-center gap-1 shrink-0">
         <button id="installAppBtn" class="hidden items-center gap-1 px-2 py-1.5 rounded-lg bg-gradient-to-r from-sky-500 to-indigo-600 text-white text-xs font-semibold transition">
           <span>⬇</span><span class="hidden lg:inline">Instalar</span>
+        </button>
+
+        <button id="themeToggleBtn" title="Cambiar Tema Claro / Oscuro" class="flex items-center gap-1 px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold border border-slate-700 transition">
+          <span id="themeToggleIcon">☀️</span>
         </button>
 
         <button id="dailyDigestBtn" title="Resumen Diario y Notificaciones" class="relative flex items-center gap-1 px-2 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs font-semibold transition">
@@ -185,7 +306,7 @@
         </div>
         <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
         <div class="p-2.5 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
-          <span>IndexedDB:</span>
+          <span class="font-semibold">MindFlow v5.0 · DB:</span>
           <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
         </div>
       </aside>
@@ -555,17 +676,51 @@
   <div id="kanbanColsModal" class="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 hidden items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full max-h-[86vh] flex flex-col overflow-hidden shadow-2xl">
       <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between bg-slate-950/60">
-        <h3 class="text-sm font-bold text-white">⚙️ Configurar Columnas y Colores del Kanban</h3>
+        <h3 class="text-sm font-bold text-white">🎨 Configurar Columnas, Colores de Tareas y Tema</h3>
         <button id="closeKanbanColsModalBtn" class="text-slate-400 hover:text-white">✕</button>
       </div>
-      <div class="p-4 overflow-y-auto space-y-3 flex-1">
-        <p class="text-xs text-slate-400">Personaliza el nombre, color, orden y si la columna es un <strong>estado cerrado</strong> (las columnas cerradas como <em>Finalizadas</em> o <em>Archivadas</em> liberan el número de flujo para que el resto se reajuste automáticamente).</p>
-        <div id="kanbanColsList" class="space-y-2"></div>
-        <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center gap-2">
-          <input id="newColNameInput" type="text" placeholder="Ej: En Espera, Revisión Cliente..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white min-w-[160px]" />
-          <input id="newColColorInput" type="color" value="#14b8a6" class="w-9 h-8 rounded bg-transparent cursor-pointer border-0" />
-          <label class="flex items-center gap-1.5 text-xs text-slate-300"><input id="newColClosedChk" type="checkbox" class="accent-emerald-500" /> Estado cerrado</label>
-          <button id="addKanbanColBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">+ Añadir Columna</button>
+      <div class="p-4 overflow-y-auto space-y-4 flex-1">
+        <!-- Task Coloring Mode & Category Colors -->
+        <div class="p-3.5 rounded-xl bg-slate-950 border border-slate-800 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-sky-400">🎨 Colores de las Tareas</h4>
+            <select id="taskColorModeSelect" class="bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-white font-medium">
+              <option value="both">Combinado (Borde Importancia + Tinte Proyecto)</option>
+              <option value="importance">Solo por Importancia (Categoría)</option>
+              <option value="project">Solo por Color del Proyecto</option>
+            </select>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+            <label class="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span>🔴 Urgente</span>
+              <input id="catColorUrgent" type="color" value="#ef4444" class="w-7 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span>🟠 Importante</span>
+              <input id="catColorImportant" type="color" value="#f59e0b" class="w-7 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span>🟣 Prioritaria</span>
+              <input id="catColorPriority" type="color" value="#6366f1" class="w-7 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </label>
+            <label class="flex items-center justify-between p-2 rounded-lg bg-slate-900 border border-slate-800">
+              <span>⚪ Normal</span>
+              <input id="catColorNormal" type="color" value="#64748b" class="w-7 h-6 rounded bg-transparent border-0 cursor-pointer" />
+            </label>
+          </div>
+        </div>
+
+        <!-- Columns Section -->
+        <div class="space-y-2">
+          <h4 class="text-xs font-bold uppercase tracking-wider text-indigo-400">📋 Columnas del Kanban (Fondos Suaves)</h4>
+          <p class="text-xs text-slate-400">Personaliza el nombre, color de fondo suave, orden y si es un <strong>estado cerrado</strong>.</p>
+          <div id="kanbanColsList" class="space-y-2"></div>
+          <div class="p-3 rounded-xl bg-slate-950 border border-slate-800 flex flex-wrap items-center gap-2">
+            <input id="newColNameInput" type="text" placeholder="Ej: En Espera, Revisión Cliente..." class="flex-1 bg-slate-800 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white min-w-[160px]" />
+            <input id="newColColorInput" type="color" value="#14b8a6" class="w-9 h-8 rounded bg-transparent cursor-pointer border-0" />
+            <label class="flex items-center gap-1.5 text-xs text-slate-300"><input id="newColClosedChk" type="checkbox" class="accent-emerald-500" /> Estado cerrado</label>
+            <button id="addKanbanColBtn" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-xs font-semibold">+ Añadir Columna</button>
+          </div>
         </div>
       </div>
       <div class="px-4 py-3 border-t border-slate-800 bg-slate-950/60 flex justify-end">
@@ -887,6 +1042,54 @@ on conflict do nothing;</pre>
     let projects = [];
     let swotAnalyses = [];
     let kanbanColumns = JSON.parse(JSON.stringify(DEFAULT_KANBAN_COLUMNS));
+    const APP_VERSION = 'v5.0';
+    let uiSettings = {
+      theme: localStorage.getItem('mf_theme') || 'light',
+      taskColorMode: 'both', // 'both' | 'importance' | 'project'
+      categoryColors: {
+        urgent: '#ef4444',
+        important: '#f59e0b',
+        priority: '#6366f1',
+        normal: '#64748b'
+      }
+    };
+
+    function applyTheme(theme) {
+      uiSettings.theme = theme === 'dark' ? 'dark' : 'light';
+      localStorage.setItem('mf_theme', uiSettings.theme);
+      document.body.classList.toggle('theme-light', uiSettings.theme === 'light');
+      const icon = document.getElementById('themeToggleIcon');
+      if (icon) icon.textContent = uiSettings.theme === 'light' ? '🌙' : '☀️';
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', uiSettings.theme === 'light' ? '#ffffff' : '#0f172a');
+    }
+
+    function getCategoryColor(catKey) {
+      return (uiSettings.categoryColors && uiSettings.categoryColors[catKey]) || (CATEGORIES[catKey] ? CATEGORIES[catKey].printColor : '#64748b');
+    }
+
+    function getTaskVisualStyle(task, mapObj) {
+      const catKey = task.category || 'normal';
+      const catColor = getCategoryColor(catKey);
+      const proj = getProjectById(getEffectiveProjectId(task, mapObj));
+      const projColor = proj ? proj.color : null;
+      const isLight = uiSettings.theme === 'light';
+
+      let borderLeftColor = catColor;
+      let cardBg = '';
+      if (uiSettings.taskColorMode === 'project' && projColor) {
+        borderLeftColor = projColor;
+        cardBg = isLight ? `${projColor}12` : `${projColor}18`;
+      } else if (uiSettings.taskColorMode === 'importance') {
+        borderLeftColor = catColor;
+        cardBg = isLight ? `${catColor}0e` : `${catColor}14`;
+      } else {
+        // 'both'
+        borderLeftColor = catColor;
+        cardBg = projColor ? (isLight ? `${projColor}12` : `${projColor}18`) : (isLight ? `${catColor}0a` : '');
+      }
+      return { catColor, projColor, borderLeftColor, cardBg };
+    }
 
     let currentMap = null;
     let selectedNodeId = null;
@@ -1058,6 +1261,7 @@ on conflict do nothing;</pre>
         projects,
         swotAnalyses,
         kanbanColumns,
+        uiSettings,
         updatedAt: Date.now()
       });
       updateStorageStats();
@@ -1286,10 +1490,27 @@ on conflict do nothing;</pre>
       });
     }
 
+    document.getElementById('themeToggleBtn').onclick = () => {
+      applyTheme(uiSettings.theme === 'light' ? 'dark' : 'light');
+      saveMetaStore();
+      refreshActiveViews();
+    };
+
     document.getElementById('configKanbanColsBtn').onclick = () => {
+      document.getElementById('taskColorModeSelect').value = uiSettings.taskColorMode || 'both';
+      document.getElementById('catColorUrgent').value = getCategoryColor('urgent');
+      document.getElementById('catColorImportant').value = getCategoryColor('important');
+      document.getElementById('catColorPriority').value = getCategoryColor('priority');
+      document.getElementById('catColorNormal').value = getCategoryColor('normal');
       renderKanbanColsConfigurator();
       kanbanColsModal.classList.remove('hidden'); kanbanColsModal.classList.add('flex');
     };
+
+    document.getElementById('taskColorModeSelect').onchange = (e) => { uiSettings.taskColorMode = e.target.value; };
+    document.getElementById('catColorUrgent').oninput = (e) => { uiSettings.categoryColors.urgent = e.target.value; };
+    document.getElementById('catColorImportant').oninput = (e) => { uiSettings.categoryColors.important = e.target.value; };
+    document.getElementById('catColorPriority').oninput = (e) => { uiSettings.categoryColors.priority = e.target.value; };
+    document.getElementById('catColorNormal').oninput = (e) => { uiSettings.categoryColors.normal = e.target.value; };
     document.getElementById('closeKanbanColsModalBtn').onclick = () => kanbanColsModal.classList.add('hidden');
     document.getElementById('addKanbanColBtn').onclick = () => {
       const name = document.getElementById('newColNameInput').value.trim();
@@ -1391,9 +1612,12 @@ on conflict do nothing;</pre>
         const colEntries = entries.filter(e => e.task.status === col.id);
         const colEl = document.createElement('div');
         colEl.dataset.colStatus = col.id;
-        colEl.className = 'kanban-col w-[300px] sm:w-[320px] shrink-0 flex flex-col bg-slate-900/75 border border-slate-800 rounded-2xl overflow-hidden min-h-0';
+        const isLight = uiSettings.theme === 'light';
+        colEl.className = 'kanban-col w-[300px] sm:w-[320px] shrink-0 flex flex-col border rounded-2xl overflow-hidden min-h-0';
+        colEl.style.borderColor = `${col.color}45`;
         colEl.style.borderTopWidth = '4px';
         colEl.style.borderTopColor = col.color;
+        colEl.style.backgroundColor = isLight ? `${col.color}18` : `${col.color}14`;
 
         colEl.ondragover = (e) => { e.preventDefault(); colEl.classList.add('kanban-col-dragover'); };
         colEl.ondragleave = () => colEl.classList.remove('kanban-col-dragover');
@@ -1412,7 +1636,7 @@ on conflict do nothing;</pre>
         };
 
         colEl.innerHTML = `
-          <div class="p-3 border-b border-slate-800 flex items-center justify-between" style="background: ${col.color}18;">
+          <div class="p-3 border-b flex items-center justify-between" style="background: ${col.color}${isLight ? '2c' : '24'}; border-color: ${col.color}38;">
             <div class="flex items-center gap-2 min-w-0">
               <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: ${col.color};"></span>
               <h3 class="text-xs font-bold uppercase tracking-wider text-white truncate">${escapeHtml(col.name)}</h3>
@@ -1428,16 +1652,20 @@ on conflict do nothing;</pre>
         colEntries.forEach(({ task, map, node, parentArray }) => {
           const catInfo = CATEGORIES[task.category] || CATEGORIES.normal;
           const proj = getProjectById(getEffectiveProjectId(task, map));
+          const vis = getTaskVisualStyle(task, map);
           const card = document.createElement('div');
           card.draggable = true;
-          card.className = 'p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/60 transition shadow-sm space-y-2 cursor-pointer';
+          card.className = 'kanban-card p-3 rounded-xl bg-slate-900 border border-slate-800 hover:border-sky-500/60 transition shadow-sm space-y-2 cursor-pointer';
+          card.style.borderLeftWidth = '4px';
+          card.style.borderLeftColor = vis.borderLeftColor;
+          if (vis.cardBg) card.style.backgroundColor = vis.cardBg;
           card.ondragstart = (e) => e.dataTransfer.setData('text/plain', task.id);
 
           const colOptions = kanbanColumns.map(c => `<option value="${c.id}" ${c.id === task.status ? 'selected' : ''}>${escapeHtml(c.name)}</option>`).join('');
 
           card.innerHTML = `
             <div class="flex items-center justify-between gap-1">
-              <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold ${catInfo.badgeCls}">
+              <span class="px-2 py-0.5 rounded-md border text-[10px] font-bold" style="background:${vis.catColor}22; color:${vis.catColor}; border-color:${vis.catColor}55;">
                 ${catInfo.icon} ${catInfo.label}${!col.isClosed && task.flowNumber ? ' #' + task.flowNumber : ''}
               </span>
               <div class="flex items-center gap-0.5">
@@ -1607,7 +1835,13 @@ on conflict do nothing;</pre>
             const cat = CATEGORIES[task.category] || CATEGORIES.normal;
             const closed = isStatusClosed(task.status);
             const pill = document.createElement('div');
-            pill.className = `px-1.5 py-1 rounded-md border text-[10px] cursor-pointer truncate transition hover:brightness-125 ${cat.badgeCls} ${closed ? 'opacity-50 line-through' : ''}`;
+            const vis = getTaskVisualStyle(task, map);
+            pill.className = `px-1.5 py-1 rounded-md border text-[10px] cursor-pointer truncate transition hover:brightness-110 font-medium ${closed ? 'opacity-50 line-through' : ''}`;
+            pill.style.backgroundColor = `${vis.borderLeftColor}22`;
+            pill.style.borderColor = `${vis.borderLeftColor}66`;
+            pill.style.color = uiSettings.theme === 'light' ? '#0f172a' : '#f8fafc';
+            pill.style.borderLeftWidth = '3px';
+            pill.style.borderLeftColor = vis.borderLeftColor;
             pill.title = `${task.dueTime ? task.dueTime + ' - ' : ''}${task.text} (${map.title})`;
             pill.textContent = `${task.dueTime ? task.dueTime + ' ' : ''}${cat.icon} ${task.text}`;
             pill.onclick = () => openTaskEditor(task, map, node, parentArray);
@@ -3118,7 +3352,15 @@ on conflict do nothing;</pre>
         if (Array.isArray(meta.projects)) projects = meta.projects;
         if (Array.isArray(meta.swotAnalyses)) swotAnalyses = meta.swotAnalyses;
         if (Array.isArray(meta.kanbanColumns) && meta.kanbanColumns.length) kanbanColumns = meta.kanbanColumns;
+        if (meta.uiSettings) {
+          uiSettings = {
+            ...uiSettings,
+            ...meta.uiSettings,
+            categoryColors: { ...uiSettings.categoryColors, ...(meta.uiSettings.categoryColors || {}) }
+          };
+        }
       }
+      applyTheme(uiSettings.theme);
       allMaps = await dbGetAll('maps');
       if (!allMaps.length) {
         const init = createDefaultMap('Mapa Mental Principal');
