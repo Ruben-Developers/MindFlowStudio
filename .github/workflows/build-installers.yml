@@ -1,0 +1,91 @@
+name: Build Windows EXE & Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**.md'
+      - '**.txt'
+
+jobs:
+  build-windows-exe:
+    name: Compilar Instalador Windows (.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Generar instalador MindFlow-Studio-Setup.exe
+        run: npm run build:win
+
+      - name: Subir instalador Windows (.exe)
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindFlow-Studio-Windows-EXE
+          path: dist/*.exe
+          if-no-files-found: error
+
+  build-android-apk:
+    name: Compilar App Android (.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Configurar Java 17 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Preparar archivos web en www/
+        run: npm run prepare:www
+
+      - name: Generar proyecto Android con Capacitor
+        run: |
+          npx cap add android
+          npx cap sync android
+
+      - name: Aplicar icono de MindFlow Studio al APK
+        run: |
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp icon-192.png "$dir/ic_launcher.png" || true
+              cp icon-192.png "$dir/ic_launcher_round.png" || true
+              cp icon-512.png "$dir/ic_launcher_foreground.png" || true
+            fi
+          done
+
+      - name: Compilar APK instalable
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cd ..
+          mkdir -p dist
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist/MindFlow-Studio-v5.1.apk
+
+      - name: Subir APK Android
+        uses: actions/upload-artifact@v4
+        with:
+          name: MindFlow-Studio-Android-APK
+          path: dist/*.apk
+          if-no-files-found: error
