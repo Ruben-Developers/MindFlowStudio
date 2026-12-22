@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <title>MindFlow Studio v5.0 — Proyectos, Mapas, Kanban, Calendario & DAFO</title>
+  <title>MindFlow Studio v5.1 — Proyectos, Mapas, Kanban, Calendario & DAFO</title>
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="icon" type="image/svg+xml" href="./icon.svg" />
   <link rel="apple-touch-icon" href="./icon.svg" />
@@ -198,7 +198,7 @@
             <svg class="w-4 h-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v6m0 6v6M3 12h6m6 0h6"/></svg>
           </div>
           <input id="mapTitleInput" type="text" value="Proyecto Principal" class="bg-transparent font-semibold text-sm text-white focus:outline-none focus:bg-slate-800 px-1.5 py-0.5 rounded max-w-[100px] sm:max-w-[160px] truncate" />
-          <span id="appVersionBadge" title="Versión actual de MindFlow Studio" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 text-[10px] font-bold font-mono shrink-0">v5.0</span>
+          <span id="appVersionBadge" title="Versión actual de MindFlow Studio" class="inline-flex items-center px-1.5 py-0.5 rounded-md bg-sky-500/15 text-sky-400 border border-sky-500/30 text-[10px] font-bold font-mono shrink-0">v5.1</span>
           <span id="saveStatusBadge" class="hidden 2xl:inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 shrink-0">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado
           </span>
@@ -306,7 +306,7 @@
         </div>
         <div id="mapsListContainer" class="flex-1 overflow-y-auto p-2 space-y-1"></div>
         <div class="p-2.5 border-t border-slate-800 bg-slate-950/60 text-[11px] text-slate-400 flex items-center justify-between">
-          <span class="font-semibold">MindFlow v5.0 · DB:</span>
+          <span class="font-semibold">MindFlow v5.1 · DB:</span>
           <span id="storageUsageLabel" class="font-mono text-sky-400">Calculando...</span>
         </div>
       </aside>
@@ -891,15 +891,31 @@
       </div>
       <details class="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs">
         <summary class="cursor-pointer font-medium text-sky-400">Ver Script SQL (1 clic)</summary>
-        <pre class="mt-2 p-2 bg-slate-900 rounded text-[10px] text-slate-300 overflow-x-auto select-all">create table if not exists mindflow_maps (
+        <pre class="mt-2 p-2 bg-slate-900 rounded text-[10px] text-slate-300 overflow-x-auto select-all">create table if not exists public.mindflow_maps (
   id text primary key,
   title text not null,
   data jsonb not null,
   updated_at timestamptz default now()
 );
+grant usage on schema public to anon, authenticated;
+grant all on table public.mindflow_maps to anon, authenticated;
+alter table public.mindflow_maps disable row level security;
+
+-- Activar Tiempo Real (Supabase Realtime)
+alter table public.mindflow_maps replica identity full;
+alter publication supabase_realtime add table public.mindflow_maps;
+
+-- Bucket y permisos de archivos adjuntos
 insert into storage.buckets (id, name, public)
 values ('mindflow-assets', 'mindflow-assets', true)
-on conflict do nothing;</pre>
+on conflict do nothing;
+
+drop policy if exists "mindflow_assets_all" on storage.objects;
+create policy "mindflow_assets_all"
+on storage.objects for all
+to anon, authenticated
+using (bucket_id = 'mindflow-assets')
+with check (bucket_id = 'mindflow-assets');</pre>
       </details>
       <div id="cloudStatusMsg" class="text-xs text-emerald-400 hidden"></div>
       <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-slate-800">
@@ -1042,7 +1058,7 @@ on conflict do nothing;</pre>
     let projects = [];
     let swotAnalyses = [];
     let kanbanColumns = JSON.parse(JSON.stringify(DEFAULT_KANBAN_COLUMNS));
-    const APP_VERSION = 'v5.0';
+    const APP_VERSION = 'v5.1';
     let uiSettings = {
       theme: localStorage.getItem('mf_theme') || 'light',
       taskColorMode: 'both', // 'both' | 'importance' | 'project'
@@ -1108,6 +1124,261 @@ on conflict do nothing;</pre>
     let draggingNode = null;
     let dragOffset = { x: 0, y: 0 };
     let saveTimer = null;
+
+    // ==========================================
+    // 3B. AUTOMATIC REAL-TIME SYNC ENGINE (v5.1)
+    // ==========================================
+    const CLIENT_ID = 'cli_' + Math.random().toString(36).slice(2, 10);
+    let realtimeClient = null;
+    let realtimeChannel = null;
+    let autoPushTimer = null;
+    let isApplyingRemote = false;
+    let pendingPushMapIds = new Set();
+    let pendingPushMeta = false;
+    const uploadedAssetIds = new Set();
+
+    function setSyncBadge(state, label) {
+      const badge = document.getElementById('saveStatusBadge');
+      if (!badge) return;
+      const styles = {
+        live:    { dot: 'bg-emerald-400 animate-pulse', cls: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30' },
+        syncing: { dot: 'bg-amber-400 animate-pulse',   cls: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
+        local:   { dot: 'bg-sky-400',                   cls: 'bg-sky-500/15 text-sky-400 border-sky-500/30' },
+        error:   { dot: 'bg-rose-400',                  cls: 'bg-rose-500/15 text-rose-400 border-rose-500/30' }
+      };
+      const s = styles[state] || styles.local;
+      badge.className = `hidden sm:inline-flex items-center gap-1.5 text-[11px] px-2 py-0.5 rounded-full border shrink-0 ${s.cls}`;
+      badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${s.dot}"></span> ${label}`;
+    }
+
+    function getStoredSupabaseClient() {
+      const u = (localStorage.getItem('mf_sb_url') || '').trim().replace(/\/+$/, '');
+      const k = (localStorage.getItem('mf_sb_key') || '').trim();
+      if (!u || !k || !window.supabase) return null;
+      if (!realtimeClient || realtimeClient._mfUrl !== u || realtimeClient._mfKey !== k) {
+        realtimeClient = window.supabase.createClient(u, k);
+        realtimeClient._mfUrl = u;
+        realtimeClient._mfKey = k;
+      }
+      return realtimeClient;
+    }
+
+    function queueAutoCloudPush(mapId = null, includeMeta = false) {
+      if (isApplyingRemote) return;
+      if (mapId) pendingPushMapIds.add(mapId);
+      if (includeMeta) pendingPushMeta = true;
+      if (!getStoredSupabaseClient()) return;
+
+      clearTimeout(autoPushTimer);
+      autoPushTimer = setTimeout(flushAutoCloudPush, 1100);
+    }
+
+    async function flushAutoCloudPush() {
+      const sb = getStoredSupabaseClient();
+      if (!sb || !navigator.onLine) return;
+      const mapIds = Array.from(pendingPushMapIds);
+      const pushMeta = pendingPushMeta;
+      pendingPushMapIds.clear();
+      pendingPushMeta = false;
+      if (!mapIds.length && !pushMeta) return;
+
+      setSyncBadge('syncing', 'Sincronizando...');
+      try {
+        if (pushMeta) {
+          const { error } = await sb.from('mindflow_maps').upsert({
+            id: '__mindflow_meta__',
+            title: '__meta__',
+            data: { projects, swotAnalyses, kanbanColumns, uiSettings, _clientId: CLIENT_ID, updatedAt: Date.now() },
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+        }
+        for (const mid of mapIds) {
+          const map = allMaps.find(m => m.id === mid);
+          if (!map) continue;
+          for (const n of Object.values(map.nodes || {})) {
+            const assets = [...(n.assets || []), ...Array.from(collectAssetsFromTasks(n.tasks || []))];
+            for (const a of assets) {
+              if (uploadedAssetIds.has(a.id)) continue;
+              const rec = await dbGet('assets', a.id);
+              if (rec && rec.blob) {
+                await sb.storage.from('mindflow-assets').upload(`${map.id}/${a.id}_${a.name}`, rec.blob, { upsert: true });
+                uploadedAssetIds.add(a.id);
+              }
+            }
+          }
+          const payload = { ...map, _clientId: CLIENT_ID };
+          const { error } = await sb.from('mindflow_maps').upsert({
+            id: map.id,
+            title: map.title,
+            data: payload,
+            updated_at: new Date().toISOString()
+          });
+          if (error) throw error;
+        }
+        setSyncBadge('live', 'En vivo');
+      } catch (err) {
+        console.warn('Auto-push error:', err);
+        setSyncBadge('error', 'Sin conexión nube');
+      }
+    }
+
+    async function deleteMapFromCloud(mapId) {
+      const sb = getStoredSupabaseClient();
+      if (!sb || !navigator.onLine) return;
+      try {
+        await sb.from('mindflow_maps').delete().eq('id', mapId);
+      } catch (e) { console.warn('Cloud delete error:', e); }
+    }
+
+    async function downloadMissingAssetsForMap(sb, rm) {
+      for (const n of Object.values(rm.nodes || {})) {
+        const assets = [...(n.assets || []), ...Array.from(collectAssetsFromTasks(n.tasks || []))];
+        for (const a of assets) {
+          if (!(await dbGet('assets', a.id))) {
+            const { data: blob } = await sb.storage.from('mindflow-assets').download(`${rm.id}/${a.id}_${a.name}`);
+            if (blob) {
+              await dbPut('assets', { id: a.id, name: a.name, type: a.type, blob });
+              uploadedAssetIds.add(a.id);
+            }
+          }
+        }
+      }
+    }
+
+    async function applyRemoteRow(row, eventType = 'UPDATE') {
+      if (!row) return;
+      const sb = getStoredSupabaseClient();
+      isApplyingRemote = true;
+      try {
+        if (eventType === 'DELETE') {
+          if (row.id && row.id !== '__mindflow_meta__') {
+            await dbDelete('maps', row.id);
+            allMaps = allMaps.filter(m => m.id !== row.id);
+            recalculateCategoryNumbers();
+            if (currentMap && currentMap.id === row.id && allMaps.length) {
+              await loadMap(allMaps[0].id);
+            } else {
+              renderMapsSidebar();
+              refreshActiveViews();
+            }
+          }
+          return;
+        }
+
+        const data = row.data;
+        if (!data || data._clientId === CLIENT_ID) return;
+
+        if (row.id === '__mindflow_meta__') {
+          if (Array.isArray(data.projects)) projects = data.projects;
+          if (Array.isArray(data.swotAnalyses)) swotAnalyses = data.swotAnalyses;
+          if (Array.isArray(data.kanbanColumns) && data.kanbanColumns.length) kanbanColumns = data.kanbanColumns;
+          if (data.uiSettings) {
+            uiSettings = {
+              ...uiSettings,
+              ...data.uiSettings,
+              categoryColors: { ...uiSettings.categoryColors, ...(data.uiSettings.categoryColors || {}) }
+            };
+            applyTheme(uiSettings.theme);
+          }
+          await dbPut('meta', { id: 'workspace_config', projects, swotAnalyses, kanbanColumns, uiSettings, updatedAt: Date.now() });
+          populateProjectSelects();
+          recalculateCategoryNumbers();
+          renderMapsSidebar();
+          refreshActiveViews();
+          return;
+        }
+
+        // Map row
+        const remoteMap = { ...data };
+        delete remoteMap._clientId;
+        if (sb) await downloadMissingAssetsForMap(sb, remoteMap);
+        await dbPut('maps', remoteMap);
+        const idx = allMaps.findIndex(m => m.id === remoteMap.id);
+        if (idx >= 0) allMaps[idx] = remoteMap;
+        else allMaps.push(remoteMap);
+
+        normalizeAllMaps();
+        recalculateCategoryNumbers();
+        if (currentMap && currentMap.id === remoteMap.id) {
+          currentMap = remoteMap;
+          const activeTag = document.activeElement ? document.activeElement.tagName : '';
+          if (!['INPUT', 'TEXTAREA', 'SELECT'].includes(activeTag)) {
+            document.getElementById('mapTitleInput').value = currentMap.title;
+            refreshActiveViews();
+          }
+        } else {
+          renderMapsSidebar();
+          if (activeWorkspaceMode !== 'map') refreshActiveViews();
+        }
+        updateStorageStats();
+      } finally {
+        isApplyingRemote = false;
+      }
+    }
+
+    async function autoPullFromCloud() {
+      const sb = getStoredSupabaseClient();
+      if (!sb || !navigator.onLine) return;
+      setSyncBadge('syncing', 'Sincronizando...');
+      try {
+        const { data, error } = await sb.from('mindflow_maps').select('*');
+        if (error) throw error;
+        if (data && data.length) {
+          for (const row of data) {
+            if (row.id === '__mindflow_meta__') {
+              const localMeta = await dbGet('meta', 'workspace_config');
+              const remoteTs = (row.data && row.data.updatedAt) || new Date(row.updated_at || 0).getTime();
+              if (!localMeta || remoteTs >= (localMeta.updatedAt || 0)) {
+                await applyRemoteRow(row, 'UPDATE');
+              }
+            } else if (row.data) {
+              const localMap = allMaps.find(m => m.id === row.id);
+              const remoteTs = row.data.updatedAt || new Date(row.updated_at || 0).getTime();
+              if (!localMap || remoteTs >= (localMap.updatedAt || 0)) {
+                await applyRemoteRow(row, 'UPDATE');
+              }
+            }
+          }
+        }
+        setSyncBadge('live', 'En vivo');
+      } catch (err) {
+        console.warn('Auto-pull error:', err);
+        setSyncBadge('error', 'Error nube');
+      }
+    }
+
+    function startRealtimeSync() {
+      const sb = getStoredSupabaseClient();
+      if (!sb) {
+        setSyncBadge('local', 'Guardado local');
+        return;
+      }
+      if (realtimeChannel) {
+        try { sb.removeChannel(realtimeChannel); } catch (e) {}
+        realtimeChannel = null;
+      }
+      realtimeChannel = sb
+        .channel('mindflow-realtime-sync')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'mindflow_maps' }, (payload) => {
+          if (payload.eventType === 'DELETE') {
+            applyRemoteRow(payload.old, 'DELETE');
+          } else {
+            applyRemoteRow(payload.new, payload.eventType);
+          }
+        })
+        .subscribe((status) => {
+          if (status === 'SUBSCRIBED') setSyncBadge('live', 'En vivo');
+          else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') setSyncBadge('error', 'Reconectando...');
+        });
+    }
+
+    window.addEventListener('online', () => {
+      if (getStoredSupabaseClient()) {
+        autoPullFromCloud().then(() => flushAutoCloudPush());
+        startRealtimeSync();
+      }
+    });
 
     function getLocalDateStr(offsetDays = 0, baseDate = null) {
       const d = baseDate ? new Date(baseDate.getTime()) : new Date();
@@ -1265,11 +1536,11 @@ on conflict do nothing;</pre>
         updatedAt: Date.now()
       });
       updateStorageStats();
+      queueAutoCloudPush(null, true);
     }
 
     function scheduleSave(specificMap = null) {
-      const badge = document.getElementById('saveStatusBadge');
-      if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span> Guardando...';
+      setSyncBadge('syncing', 'Guardando...');
       clearTimeout(saveTimer);
       saveTimer = setTimeout(async () => {
         const target = specificMap || currentMap;
@@ -1278,16 +1549,21 @@ on conflict do nothing;</pre>
           await dbPut('maps', target);
           const idx = allMaps.findIndex(m => m.id === target.id);
           if (idx >= 0) allMaps[idx] = target;
+          queueAutoCloudPush(target.id, false);
         }
         await saveMetaStore();
         renderMapsSidebar();
         renderBreadcrumbs();
-        if (badge) badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Guardado';
+        if (!getStoredSupabaseClient()) setSyncBadge('local', 'Guardado local');
       }, 220);
     }
 
     async function saveAllData() {
-      for (const m of allMaps) { m.updatedAt = Date.now(); await dbPut('maps', m); }
+      for (const m of allMaps) {
+        m.updatedAt = Date.now();
+        await dbPut('maps', m);
+        queueAutoCloudPush(m.id, false);
+      }
       await saveMetaStore();
     }
 
@@ -3089,6 +3365,7 @@ on conflict do nothing;</pre>
         if (dBtn) dBtn.onclick = async (e) => {
           e.stopPropagation();
           await dbDelete('maps', map.id);
+          deleteMapFromCloud(map.id);
           allMaps = allMaps.filter(m => m.id !== map.id);
           recalculateCategoryNumbers();
           if (currentMap.id === map.id) await loadMap(allMaps[0].id);
@@ -3203,10 +3480,18 @@ on conflict do nothing;</pre>
       const u = document.getElementById('sbUrlInput').value.trim(), k = document.getElementById('sbKeyInput').value.trim();
       return (u && k && window.supabase) ? window.supabase.createClient(u, k) : null;
     }
-    document.getElementById('saveCloudCfgBtn').onclick = () => {
-      localStorage.setItem('mf_sb_url', document.getElementById('sbUrlInput').value.trim());
-      localStorage.setItem('mf_sb_key', document.getElementById('sbKeyInput').value.trim());
-      const m = document.getElementById('cloudStatusMsg'); m.textContent = 'Credenciales guardadas.'; m.classList.remove('hidden');
+    document.getElementById('saveCloudCfgBtn').onclick = async () => {
+      const cleanUrl = document.getElementById('sbUrlInput').value.trim().replace(/\/+$/, '');
+      const cleanKey = document.getElementById('sbKeyInput').value.trim();
+      document.getElementById('sbUrlInput').value = cleanUrl;
+      localStorage.setItem('mf_sb_url', cleanUrl);
+      localStorage.setItem('mf_sb_key', cleanKey);
+      const m = document.getElementById('cloudStatusMsg');
+      m.textContent = '✅ Credenciales guardadas. Conectando Tiempo Real...';
+      m.classList.remove('hidden');
+      startRealtimeSync();
+      await autoPullFromCloud();
+      m.textContent = '🟢 Sincronización automática en tiempo real activa.';
     };
     document.getElementById('pushCloudBtn').onclick = async () => {
       const sb = getSB(), m = document.getElementById('cloudStatusMsg');
@@ -3376,6 +3661,12 @@ on conflict do nothing;</pre>
       await loadMap(allMaps[0].id);
       updateTransform();
       updateStorageStats();
+      if (getStoredSupabaseClient()) {
+        await autoPullFromCloud();
+        startRealtimeSync();
+      } else {
+        setSyncBadge('local', 'Guardado local');
+      }
       if ('Notification' in window && Notification.permission === 'granted' && getTodayDigestEntries().length > 0) {
         triggerLocalNotification(false);
       }

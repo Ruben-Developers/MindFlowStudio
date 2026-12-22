@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mindflow-studio-v5';
+const CACHE_NAME = 'mindflow-studio-v5.1';
 const ASSETS = [
   './',
   './index.html',
