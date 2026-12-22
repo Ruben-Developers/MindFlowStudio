@@ -67,6 +67,9 @@ jobs:
       - name: Aplicar icono de MindFlow Studio al APK
         run: |
           for dir in android/app/src/main/res/mipmap-*; do
+            case "$dir" in
+              *anydpi*) continue ;;
+            esac
             if [ -d "$dir" ]; then
               cp icon-192.png "$dir/ic_launcher.png" || true
               cp icon-192.png "$dir/ic_launcher_round.png" || true
